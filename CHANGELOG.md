@@ -2,6 +2,39 @@
 
 Releases before 1.3.3 are described on the [GitHub releases page](https://github.com/juliandickie/scribe-plugin/releases).
 
+## 1.3.5 - 2026-12-07
+
+Ships the `workspace-mcp` 2.9.0 pin to installed copies (PR #10). It carries the security fixes from 2.6.0 to 2.8.0 and the 2.9.0 Send As display name fix.
+
+### Upstream - workspace-mcp 2.5.0 to 2.9.0
+
+- No tool is renamed or removed. The tool count stays at 118 across the plugin's 12 tool groups, and every change is an added optional parameter or a new action.
+- Security - 2.6.0 refuses contact, Chat and Slides IDs that could reach another API method, matches the local file blocklist by file identity and adds the server's own credentials folder to it, and redacts OAuth codes from the HTTP access log. 2.7.0 blocks `.docker/config.json`. 2.8.0 re-checks every local file read against `ALLOWED_FILE_DIRS` after opening it, so a symlink swapped in between the check and the read can no longer reach files outside the sandbox.
+- Gmail - `priority` on sends, drafts and forwards (2.6.0). Thread reads mark drafts `[DRAFT, NOT SENT]` and trashed messages `[IN TRASH]` (2.6.0). A reply with `quote_original` still goes out when the quote cannot be built (2.8.0). `search_gmail_messages` with `include_headers` adds a `Snippet` line (2.9.0). A send with `include_signature: false` looks up the Send As display name of the address it sends from (2.9.0).
+- Calendar - `manage_event` gains a `move` action with `destination_calendar_id` (2.6.0), and `only_if_no_attendees` on delete, which refuses when the event has guests or is a recurring series (2.9.0).
+- Docs - `write_mode: "SUGGEST"` on `modify_doc_text`, `find_and_replace_doc` and `batch_update_doc` records edits as suggestions (2.7.0). `manage_doc_tab` refuses a replace whose text renders to nothing instead of wiping the tab (2.7.1). Native dropdown chips in `batch_update_doc` and comments anchored to text through `manage_document_comment` `anchor_text` (2.8.0). `get_doc_as_markdown` marks pending suggestions `{++ ++}` and `{-- --}` (2.8.0). Comment lists say when they stopped at `max_comments` (2.9.0).
+- Sheets - `read_sheet_values` `include_validation` (2.6.0), `modify_sheet_values` `file_path` for a local CSV or TSV (2.7.0) and non-string cell values (2.9.0), and `list_spreadsheets` leaves out trashed files (2.9.0).
+- Contacts - `search_contacts` `source: "other"` (2.7.0) and `manage_contact` `set_photo` and `delete_photo` (2.8.0).
+- Drive - `get_drive_file_download_url` `return_base64` (2.9.0).
+- Not adopted - the new `WORKSPACE_MCP_SERVER_INSTRUCTIONS` (2.7.0) and `WORKSPACE_MCP_ALWAYS_LOAD_TOOLS` (2.7.1) settings, and the HTTP-only listener changes in 2.6.0, 2.8.0 and 2.9.0. Scribe runs over stdio.
+
+### OAuth
+
+- 2.7.0 adds `contacts.other.readonly` to the Contacts scopes. Only `search_contacts` with `source: "other"` needs it, so every other tool keeps working without re-consent. None of the stored accounts had the scope on 2026-12-07. Run `start_google_auth` for an account before its first `"other"` search.
+
+### Plugin changes
+
+- The gmail, calendar, sheets, docs, contacts and drive skills and `docs/services.md` teach the new parameters, and the converter gotchas in the docs and push skills are re-checked offline on 2.9.0.
+- `doc-tab-populate` refuses a `--write` whose text renders to nothing (raw HTML or indented code only), as `manage_doc_tab` does from 2.7.1, instead of wiping the tab.
+
+### Verified on 2026-12-07
+
+- Offline stdio handshake of 2.5.0 and 2.9.0 with the plugin's env and 12-module tool list - 118 tools on both, none added or removed, 13 tools with new optional parameters.
+- `make test` passes 56 of 56 under 2.9.0.
+- Live on 2.9.0 with an existing token, no re-consent. Test A, sent the way the maintainer's weekly stack review sends (HTML, `include_signature: false`, no `from_email`), went out From the bare login address, because that identity has no display name of its own. So the 2.9.0 fix does not change that call. Test B, the same call plus `from_email` set to the account's default alias, went out From `Name <alias>`.
+- Test C closes the check left open after the 2.5.0 bump. A plain-text draft with an attachment was saved as `multipart/mixed` holding a `multipart/alternative` (text/plain and text/html, one unwrapped paragraph) plus the attachment. The draft is still in the Drafts folder.
+- Not yet run - a live push into a scratch Doc and a live `doc-tab-populate --write --check`, open since the 2.2.0 bump.
+
 ## 1.3.4 - 2026-11-17
 
 Ships the `workspace-mcp` 2.5.0 pin to installed copies. The pin merged to main in PR #9 on 2026-11-17 at plugin version 1.3.3.

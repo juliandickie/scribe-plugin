@@ -37,7 +37,7 @@ Parameters:
 
 - `max_results` (optional) - cap the number of returned messages
 
-- `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. Default output is unchanged when omitted.
+- `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. From workspace-mcp 2.9.0 it also adds Gmail's preview text as a `Snippet` line per result. Default output is unchanged when omitted.
 
 Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
@@ -83,7 +83,7 @@ Parameters:
 
 - `user_google_email`
 
-Returns: ordered list of messages in the thread.
+Returns: ordered list of messages in the thread. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
 
 ### get_gmail_threads_content_batch
 
@@ -121,11 +121,13 @@ Key optional params (the live tool schema carries the full list and defaults; th
 
 - No retry on an ambiguous send - from workspace-mcp 2.1.1 a send or forward that times out, drops or gets a 5xx is not retried; the error says the message may already be delivered. Check the Sent folder before sending again, or the recipient gets two copies.
 
-- `include_signature` - defaults true and appends the Gmail signature. Set false when the body already carries its own sign-off, otherwise the message gets a double signature.
+- `include_signature` - defaults true and appends the Gmail signature. Set false when the body already carries its own sign-off, otherwise the message gets a double signature. From workspace-mcp 2.9.0 a send with `include_signature: false` looks up the Send As display name of the address it sends from; earlier versions sent From the bare address. Without `from_email` that address is the login (`user_google_email`), not Gmail's default Send As alias, so a login with no display name of its own still goes out bare. Seen live on 2026-12-07 - adding `from_email` set to the default alias turned the bare login address into `Name <alias>`. Pass `from_email` whenever an automated send must come from the alias with its name.
+
+- `priority` - `"high"`, `"normal"` (default) or `"low"` (workspace-mcp 2.6.0). High and low set the Importance, X-Priority and Priority headers that Outlook, Apple Mail and Thunderbird flag; Gmail ignores them. Normal adds no header. Also on drafts and forwards.
 
 - `attachments` - see the Attachments subsection below.
 
-- `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading. `quote_original` requires `thread_id`. Given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread.
+- `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading. `quote_original` requires `thread_id`. Given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread. From workspace-mcp 2.8.0 a reply with `quote_original: true` still goes out when the quote cannot be built, and the result says why the quote was left out. `quote_original` stays off by default.
 
 - `reply_all` - derive recipients from the thread (your own address and Send As alias excluded). With `reply_all`, `to` becomes optional.
 

@@ -30,7 +30,8 @@ write or append is always followed by the check, and after an append only the ap
 the tab counts. --list-tabs prints each tab's id, title and shareable URL and nothing else.
 
 Safety. A write is refused when the file has no text at all (a truncated export would otherwise
-blank the tab) unless --allow-empty is given; when the file holds emoji or other characters
+blank the tab) unless --allow-empty is given; when its text renders to nothing (raw HTML or indented
+code only, which manage_doc_tab also refuses from 2.7.1); when the file holds emoji or other characters
 outside the Basic Multilingual Plane and the converter predates workspace-mcp 2.1.2 (its offsets
 drift and every later paragraph inherits the wrong style) unless --allow-astral is given; and when
 the running workspace-mcp is not the version the plugin pins. An append uses the server's own
@@ -646,6 +647,10 @@ def run(argv=None) -> int:
             raise HelperError(f"{path.name} has no text to write. Refusing to "
                               f"{'clear the tab' if a.write else 'append nothing'} - "
                               "pass --allow-empty if clearing the tab is really intended.")
+        if a.write and blocks and not [r for r in requests if "deleteContentRange" not in r]:
+            # manage_doc_tab refuses this too from 2.7.1, rather than wiping the tab.
+            raise HelperError(f"{path.name} has text, but none of it renders (raw HTML or indented code "
+                              "only?), so the tab was left unchanged.")
         if not requests:
             print("NOTHING TO WRITE - the file produced no requests")
         else:

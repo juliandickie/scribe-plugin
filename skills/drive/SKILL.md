@@ -59,7 +59,9 @@ Parameters: `user_google_email`, `user_google_email`, optional `offset`, `full_c
 
 Get a reference to a Drive file's contents for a follow-up action.
 
-Parameters: `file_id`, `user_google_email`.
+Parameters: `file_id`, `user_google_email`, `return_base64` (optional, workspace-mcp 2.9.0).
+
+`return_base64: true` also returns the file inline as base64, up to the server's inline size limit. It is for clients that cannot reach the server's path or URL. Scribe runs over stdio on the same machine, so read the saved path instead and keep large files out of the context.
 
 Two follow-ups it enables -
 

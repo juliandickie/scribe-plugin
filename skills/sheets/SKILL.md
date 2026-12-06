@@ -25,11 +25,11 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Sheets. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Sheets. Pass `user_google_email` on every call.
 
 ### list_spreadsheets
 
-List spreadsheets visible to the user (paginates Drive for Sheet-type files).
+List spreadsheets visible to the user (paginates Drive for Sheet-type files). From workspace-mcp 2.9.0 trashed spreadsheets are left out.
 
 ### get_spreadsheet_info
 
@@ -41,7 +41,7 @@ Parameters: `spreadsheet_id`, `user_google_email`.
 
 Read cell values for an A1-notated range.
 
-Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`.
+Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
 
 Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range` when reading large sheets.
 
@@ -51,7 +51,7 @@ From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the shee
 
 Write cell values for a range. Supports overwrite and append modes.
 
-Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`.
+Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
 
 ### format_sheet_range
 

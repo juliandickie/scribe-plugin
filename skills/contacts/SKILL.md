@@ -23,7 +23,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
+The following tools are exposed by workspace-mcp@2.9.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
 
 ### list_contacts
 
@@ -41,19 +41,23 @@ Parameters: `resource_name`, `user_google_email`, optional field mask.
 
 Search contacts by name, email, or other fields.
 
-Parameters: `query`, `user_google_email`.
+Parameters: `query`, `user_google_email`, `source` (optional).
+
+`source` is `"saved"` (default) or `"other"` (workspace-mcp 2.7.0), which searches Gmail's "Other contacts", the people the account has emailed but never saved. `"other"` needs the `contacts.other.readonly` scope, which accounts authorised before 2.7.0 do not have. Run `start_google_auth` for the account again before the first `"other"` search. Saved-contact searches and every other Contacts tool keep working without it.
 
 Returns: list of matching contacts with resource names.
 
 ### manage_contact
 
-Create, update, or delete a single contact - action-based interface.
+Create, update, or delete a single contact, or set or remove its photo - action-based interface.
 
 Parameters:
 
-- `action` - `"create"`, `"update"`, or `"delete"`
+- `action` - `"create"`, `"update"`, `"delete"`, `"set_photo"`, or `"delete_photo"` (photo actions from workspace-mcp 2.8.0)
 
-- `resource_name` - required for update/delete
+- `resource_name` - required for every action except create
+
+- `photo_base64` or `file_path` - the image for `set_photo`, up to 5 MiB. A `file_path` must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe). Photo actions change only the photo, not the contact's other fields
 
 - Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
 
@@ -107,7 +111,7 @@ Parameters: `action`, list of contact payloads (each with its own fields and, fo
 
 - The People API uses **resource names** like `people/c12345` for contact identifiers, not raw IDs. Always pass the full resource_name returned by list/search/get.
 
-- The People API distinguishes between contacts (people you've explicitly added) and "other contacts" (people you've emailed but not added). `search_contacts` searches your saved contacts by default; "other contacts" may need a different field mask or call.
+- The People API distinguishes between contacts (people you've explicitly added) and "other contacts" (people you've emailed but not added). `search_contacts` searches your saved contacts by default; `source: "other"` (workspace-mcp 2.7.0) searches the other contacts, once the account has re-run `start_google_auth` for the `contacts.other.readonly` scope.
 
 - Workspace org contacts (directory) are separate from personal contacts. Within an org, the directory is searchable via the same People API but the result set may differ depending on org settings.
 
