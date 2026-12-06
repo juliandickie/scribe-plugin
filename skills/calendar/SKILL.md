@@ -45,13 +45,17 @@ Returns: list of event metadata (id, summary, start, end, attendees, location, d
 
 ### manage_event
 
-Create, update, or delete an event.
+Create, update, delete, move or RSVP to an event.
 
 Parameters:
 
-- `action` - `"create"`, `"update"`, `"delete"`, or `"rsvp"`
+- `action` - `"create"`, `"update"`, `"delete"`, `"move"` (workspace-mcp 2.6.0), or `"rsvp"`
 
-- `event_id` - required for update, delete, and rsvp
+- `event_id` - required for update, delete, move, and rsvp
+
+- `destination_calendar_id` - required for `move`. The event moves to this calendar, which becomes its organizer. Only default events can be moved, and the account needs access to both calendars.
+
+- `only_if_no_attendees` - `delete` only (workspace-mcp 2.9.0). Refuses the delete when the event has guests besides the calendar it is deleted from, or is a recurring series, checked against the current event on the server. Pass it whenever a delete should never touch a meeting with other people in it.
 
 - Event fields: `summary`, `start_time`, `end_time`, `attendees`, `description`, `location`, `timezone`, etc. `start_timezone` and `end_timezone` allow different IANA zones per boundary (flights, cross-timezone calls).
 
@@ -59,7 +63,7 @@ Parameters:
 
 - `response` - for `rsvp` action only: `"accepted"`, `"declined"`, `"tentative"`, `"needsAction"`
 
-- `send_updates` - `"all"` (default), `"externalOnly"`, or `"none"` to control notification emails
+- `send_updates` - `"all"`, `"externalOnly"`, or `"none"` to control notification emails. Defaults to `"all"`, and to `"none"` for `move`
 
 - `this_and_following` - on `update` of one instance of a recurring event, applies the change to that instance and every later one (the original series ends before it and a new series starts there); earlier instances are kept. Default false. Added in workspace-mcp 2.5.0
 

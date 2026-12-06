@@ -39,6 +39,8 @@ Read doc as markdown, or one section of it.
 
 Parameters: `document_id`, `user_google_email`, optional `heading` and `heading_level` as on `get_doc_content`.
 
+From workspace-mcp 2.8.0, with `suggestions_view_mode` `"SUGGESTIONS_INLINE"` (the default for an account with edit access) pending suggestions come back marked `{++inserted++}` and `{--deleted--}` under a one-line legend, and suggested formatting is shown as if accepted. Strip the marks before reusing the text, or read with `"PREVIEW_SUGGESTIONS_ACCEPTED"` or `"PREVIEW_WITHOUT_SUGGESTIONS"` for clean text.
+
 ### inspect_doc_structure
 
 Enumerate tabs, headings, structure.
@@ -65,7 +67,7 @@ Parameters:
 
 - `index` - tab position for create
 
-- `replace_existing` (boolean) - for populate_from_markdown; true wipes the tab before writing
+- `replace_existing` (boolean) - for populate_from_markdown; true wipes the tab before writing. From workspace-mcp 2.7.1, when `markdown_text` has text but renders to nothing (for example only a raw HTML block), the tool refuses and leaves the tab unchanged instead of wiping it
 
 - `user_google_email`
 
@@ -103,7 +105,11 @@ Like `create_doc`, the imported Doc arrives with a single tab titled "Tab 1". Re
 
 Apply multiple operations in one atomic call.
 
-Parameters: `document_id`, `requests[]`, `user_google_email`.
+Parameters: `document_id`, `operations[]`, `user_google_email`, `write_mode`.
+
+`write_mode` (workspace-mcp 2.7.0) is `"EDIT"` (default, changes land directly) or `"SUGGEST"`, which records every operation as a suggested edit that collaborators accept or reject. Use `SUGGEST` when changing someone else's Doc. The Docs API rejects some operations in suggest mode (named ranges, tab changes), and a suggestion batch that Docs fails to save is reported as an error. `modify_doc_text` and `find_and_replace_doc` take the same `write_mode`.
+
+`create_dropdown_definition` (workspace-mcp 2.8.0) creates a reusable set of native dropdown options (`title`, `options` with `display_value` and optional `text_color` and `background_color`) and returns the definition and option IDs. `insert_dropdown` places a dropdown chip from a `dropdown_definition_id`, with an optional `selected_option_id` (the first option otherwise); placement works like `insert_date`. Use them for status columns such as To do, In review, Done.
 
 `insert_date` (workspace-mcp 2.4.2) inserts a date smart chip, with an optional date or time format and timezone; placement works like `insert_person`. Each `find_replace` now reports `Replaced N occurrence(s)`, including 0 when nothing matched.
 
@@ -111,11 +117,11 @@ Parameters: `document_id`, `requests[]`, `user_google_email`.
 
 Replace text occurrences.
 
-Parameters: `document_id`, `find_text`, `replace_text`, `tab_id` (optional), `user_google_email`.
+Parameters: `document_id`, `find_text`, `replace_text`, `tab_id` (optional), `match_case` (optional), `write_mode` (optional, `"EDIT"` or `"SUGGEST"`, see `batch_update_doc`), `user_google_email`.
 
 ### modify_doc_text
 
-Direct text modifications at specific positions.
+Direct text modifications at specific positions. Takes `write_mode` (`"EDIT"` or `"SUGGEST"`, workspace-mcp 2.7.0) like `batch_update_doc`.
 
 ### insert_doc_elements
 
@@ -139,11 +145,11 @@ Manage headers and footers.
 
 ### manage_document_comment
 
-Read or manage comments on a doc.
+Create, reply to, resolve, update or delete comments on a doc. From workspace-mcp 2.8.0, `create` takes `anchor_text` (literal text inside one paragraph that occurs exactly once in the tab, table cells included) and attaches the comment to that text in the margin, as the Docs editor does. Without it the comment is document-level. `tab_id` picks the tab to search (the first tab by default).
 
 ### list_document_comments
 
-List comments on a doc.
+List comments on a doc. From workspace-mcp 2.9.0 the result says when it stopped at `max_comments` ("the first N comments"), so a capped list no longer reads as complete. Raise `max_comments` when it says so.
 
 ### export_doc_to_pdf
 
@@ -183,7 +189,7 @@ If that path does not resolve, find the installed copy with `ls -d ~/.claude/plu
 
 - Exit codes - 0 all text landed, 1 text missing (listed), 2 error and nothing written, 3 a `WARN` under `--strict`, 4 a write was sent but its outcome is unknown or the read-back failed. On 4, run `--check` before anything else and never re-run an `--append` blindly.
 
-- Built-in refusals - a file with no text (it would blank the tab; `--allow-empty` overrides), a file with emoji or other characters outside the Basic Multilingual Plane, but only under a converter older than 2.1.2 (see Gotchas; `--allow-astral` overrides), and a write under a workspace-mcp other than the pinned one. The write carries the Doc's revision id, so a Doc edited between the read and the write fails loudly instead of being cleared at stale offsets. An `--append` follows the server's own paragraph-break and bullet rule (see Gotchas).
+- Built-in refusals - a file with no text (it would blank the tab; `--allow-empty` overrides), a `--write` whose text renders to nothing (raw HTML or indented code only, which `manage_doc_tab` also refuses from 2.7.1), a file with emoji or other characters outside the Basic Multilingual Plane, but only under a converter older than 2.1.2 (see Gotchas; `--allow-astral` overrides), and a write under a workspace-mcp other than the pinned one. The write carries the Doc's revision id, so a Doc edited between the read and the write fails loudly instead of being cleared at stale offsets. An `--append` follows the server's own paragraph-break and bullet rule (see Gotchas).
 
 - The file can live anywhere readable (a repo, a render folder); unlike `import_to_google_doc`, the helper does not require `~/.workspace-mcp/attachments`. Pass `--sandbox` to apply that restriction anyway. Secret locations (the credentials folder, `.env`, `.ssh` and similar) are always refused.
 
@@ -231,13 +237,13 @@ To overwrite a tab in place instead, skip step 1 and point `--tab` at the existi
 
 - `batch_update_doc` is atomic - if any operation fails, none are applied. Use for invariant-critical updates.
 
-- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.2.0 the converter emits a real `insertTable` for each table (checked offline 2026-10-26; the live acceptance test through the real tool is still pending). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
+- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.9.0 the converter emits a real `insertTable` for each table (checked offline 2026-12-07; the live acceptance test through the real tool is still pending). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
 
-- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.2.0 (converter checked offline 2026-10-26). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
+- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.9.0 (converter checked offline 2026-12-07). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
 
-- Silent drops - three markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.2.0 (converter checked offline 2026-10-26). Indented (four-space) code blocks, top-level raw HTML blocks such as `<div>...</div>`, and every paragraph after the first inside a list item. Use fenced code blocks, avoid raw HTML, and keep list items to one paragraph. The helper's read-back check lists any such text as missing.
+- Silent drops - three markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.9.0 (converter checked offline 2026-12-07). Indented (four-space) code blocks, top-level raw HTML blocks such as `<div>...</div>`, and every paragraph after the first inside a list item. Use fenced code blocks, avoid raw HTML, and keep list items to one paragraph. The helper's read-back check lists any such text as missing.
 
-- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.2.0 an emoji heading gets the right style range, checked offline 2026-10-26). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
+- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.9.0 an emoji heading gets the right style range, checked offline 2026-12-07). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
 
 - Append after a non-empty last paragraph - fixed in workspace-mcp 2.1.2. `populate_from_markdown` with `replace_existing=false` now opens a new paragraph when the tab's last paragraph has text, and stops the first appended paragraph inheriting a bullet from a last list item. On 2.1.0 and earlier the first appended paragraph joined the last one ("...last lineFirst appended line", confirmed live on 1.26.1); on such a pin, first add a newline at the end of the tab (`modify_doc_text` with `end_of_segment=true` and `text="\n"`). The helper's `--append` follows the server's rule on 2.1.2 and later, and inserts the break itself on older converters.
 

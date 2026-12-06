@@ -572,6 +572,13 @@ class EndToEndSafety(unittest.TestCase):
         self.assertEqual(self.svc.writes, [])
         self.assertIn("keep me", "".join(c[0] for c in self.svc.tabs["t.0"].cells))
 
+    def test_text_that_renders_to_nothing_never_blanks_the_tab(self):
+        self.md.write_text("<div>hi</div>\n", encoding="utf-8")
+        with self.assertRaises(dtp.HelperError) as cm:
+            self.run_cli("--write")
+        self.assertIn("none of it renders", str(cm.exception))
+        self.assertEqual(self.svc.writes, [])
+
     def test_allow_empty_clears_and_check_empty_alone_fails(self):
         self.md.write_text("", encoding="utf-8")
         code, out = self.run_cli("--check")

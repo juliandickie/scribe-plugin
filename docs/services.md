@@ -42,7 +42,7 @@ Parameters:
 
 - `max_results` (optional) - cap the number of returned messages
 
-- `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. Default output is unchanged when omitted.
+- `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. From workspace-mcp 2.9.0 it also adds Gmail's preview text as a `Snippet` line per result. Default output is unchanged when omitted.
 
 Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
@@ -88,7 +88,7 @@ Parameters:
 
 - `user_google_email`
 
-Returns: ordered list of messages in the thread.
+Returns: ordered list of messages in the thread. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
 
 ### get_gmail_threads_content_batch
 
@@ -120,7 +120,11 @@ Parameters:
 
 - `cc`, `bcc` (optional)
 
-- `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading; given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread
+- `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading; given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread. From workspace-mcp 2.8.0 a reply with `quote_original: true` still goes out when the quote cannot be built, and the result says why
+
+- `priority` - `"high"`, `"normal"` (default) or `"low"` (workspace-mcp 2.6.0); high and low set the Importance and X-Priority headers that Outlook, Apple Mail and Thunderbird flag, and Gmail ignores them. Also on drafts and forwards
+
+- `include_signature` - from workspace-mcp 2.9.0 a send with `include_signature: false` looks up the Send As display name of the address it sends from (earlier versions sent From the bare address). Without `from_email` that address is the login, not the default alias, so pass `from_email` to send as the alias with its name
 
 - `reply_all` - derive recipients from the thread (your own address and Send As alias excluded); with it, `to` becomes optional
 
@@ -267,13 +271,17 @@ Returns: list of event metadata (id, summary, start, end, attendees, location, d
 
 ### manage_event
 
-Create, update, or delete an event.
+Create, update, delete, move or RSVP to an event.
 
 Parameters:
 
-- `action` - `"create"`, `"update"`, `"delete"`, or `"rsvp"`
+- `action` - `"create"`, `"update"`, `"delete"`, `"move"` (workspace-mcp 2.6.0), or `"rsvp"`
 
-- `event_id` - required for update, delete, and rsvp
+- `event_id` - required for update, delete, move, and rsvp
+
+- `destination_calendar_id` - required for `move`. The event moves to this calendar, which becomes its organizer. Only default events can be moved, and the account needs access to both calendars.
+
+- `only_if_no_attendees` - `delete` only (workspace-mcp 2.9.0). Refuses the delete when the event has guests besides the calendar it is deleted from, or is a recurring series, checked against the current event on the server. Pass it whenever a delete should never touch a meeting with other people in it.
 
 - Event fields: `summary`, `start_time`, `end_time`, `attendees`, `description`, `location`, `timezone`, etc. `start_timezone` and `end_timezone` allow different IANA zones per boundary (flights, cross-timezone calls).
 
@@ -281,7 +289,7 @@ Parameters:
 
 - `response` - for `rsvp` action only: `"accepted"`, `"declined"`, `"tentative"`, `"needsAction"`
 
-- `send_updates` - `"all"` (default), `"externalOnly"`, or `"none"` to control notification emails
+- `send_updates` - `"all"`, `"externalOnly"`, or `"none"` to control notification emails. Defaults to `"all"`, and to `"none"` for `move`
 
 - `this_and_following` - on `update` of one instance of a recurring event, applies the change to that instance and every later one (the original series ends before it and a new series starts there); earlier instances are kept. Default false. Added in workspace-mcp 2.5.0
 
@@ -436,6 +444,8 @@ Read doc as markdown, or one section of it.
 
 Parameters: `document_id`, `user_google_email`, optional `heading` and `heading_level` as on `get_doc_content`.
 
+From workspace-mcp 2.8.0, with `suggestions_view_mode` `"SUGGESTIONS_INLINE"` (the default for an account with edit access) pending suggestions come back marked `{++inserted++}` and `{--deleted--}` under a one-line legend, and suggested formatting is shown as if accepted. Strip the marks before reusing the text, or read with `"PREVIEW_SUGGESTIONS_ACCEPTED"` or `"PREVIEW_WITHOUT_SUGGESTIONS"` for clean text.
+
 ### inspect_doc_structure
 
 Enumerate tabs, headings, structure.
@@ -462,7 +472,7 @@ Parameters:
 
 - `index` - tab position for create
 
-- `replace_existing` (boolean) - for populate_from_markdown; true wipes the tab before writing
+- `replace_existing` (boolean) - for populate_from_markdown; true wipes the tab before writing. From workspace-mcp 2.7.1, when `markdown_text` has text but renders to nothing (for example only a raw HTML block), the tool refuses and leaves the tab unchanged instead of wiping it
 
 - `user_google_email`
 
@@ -500,7 +510,11 @@ Like `create_doc`, the imported Doc arrives with a single tab titled "Tab 1". Re
 
 Apply multiple operations in one atomic call.
 
-Parameters: `document_id`, `requests[]`, `user_google_email`.
+Parameters: `document_id`, `operations[]`, `user_google_email`, `write_mode`.
+
+`write_mode` (workspace-mcp 2.7.0) is `"EDIT"` (default, changes land directly) or `"SUGGEST"`, which records every operation as a suggested edit that collaborators accept or reject. Use `SUGGEST` when changing someone else's Doc. The Docs API rejects some operations in suggest mode (named ranges, tab changes), and a suggestion batch that Docs fails to save is reported as an error. `modify_doc_text` and `find_and_replace_doc` take the same `write_mode`.
+
+`create_dropdown_definition` (workspace-mcp 2.8.0) creates a reusable set of native dropdown options (`title`, `options` with `display_value` and optional `text_color` and `background_color`) and returns the definition and option IDs. `insert_dropdown` places a dropdown chip from a `dropdown_definition_id`, with an optional `selected_option_id` (the first option otherwise); placement works like `insert_date`. Use them for status columns such as To do, In review, Done.
 
 `insert_date` (workspace-mcp 2.4.2) inserts a date smart chip, with an optional date or time format and timezone; placement works like `insert_person`. Each `find_replace` now reports `Replaced N occurrence(s)`, including 0 when nothing matched.
 
@@ -508,11 +522,11 @@ Parameters: `document_id`, `requests[]`, `user_google_email`.
 
 Replace text occurrences.
 
-Parameters: `document_id`, `find_text`, `replace_text`, `tab_id` (optional), `user_google_email`.
+Parameters: `document_id`, `find_text`, `replace_text`, `tab_id` (optional), `match_case` (optional), `write_mode` (optional, `"EDIT"` or `"SUGGEST"`, see `batch_update_doc`), `user_google_email`.
 
 ### modify_doc_text
 
-Direct text modifications at specific positions.
+Direct text modifications at specific positions. Takes `write_mode` (`"EDIT"` or `"SUGGEST"`, workspace-mcp 2.7.0) like `batch_update_doc`.
 
 ### insert_doc_elements
 
@@ -536,11 +550,11 @@ Manage headers and footers.
 
 ### manage_document_comment
 
-Read or manage comments on a doc.
+Create, reply to, resolve, update or delete comments on a doc. From workspace-mcp 2.8.0, `create` takes `anchor_text` (literal text inside one paragraph that occurs exactly once in the tab, table cells included) and attaches the comment to that text in the margin, as the Docs editor does. Without it the comment is document-level. `tab_id` picks the tab to search (the first tab by default).
 
 ### list_document_comments
 
-List comments on a doc.
+List comments on a doc. From workspace-mcp 2.9.0 the result says when it stopped at `max_comments` ("the first N comments"), so a capped list no longer reads as complete. Raise `max_comments` when it says so.
 
 ### export_doc_to_pdf
 
@@ -628,13 +642,13 @@ To overwrite a tab in place instead, skip step 1 and point `--tab` at the existi
 
 - `batch_update_doc` is atomic - if any operation fails, none are applied. Use for invariant-critical updates.
 
-- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.2.0 the converter emits a real `insertTable` for each table (checked offline 2026-10-26; the live acceptance test through the real tool is still pending). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
+- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.9.0 the converter emits a real `insertTable` for each table (checked offline 2026-12-07; the live acceptance test through the real tool is still pending). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
 
-- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.2.0 (converter checked offline 2026-10-26). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
+- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.9.0 (converter checked offline 2026-12-07). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
 
-- Silent drops - three markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.2.0 (converter checked offline 2026-10-26). Indented (four-space) code blocks, top-level raw HTML blocks such as `<div>...</div>`, and every paragraph after the first inside a list item. Use fenced code blocks, avoid raw HTML, and keep list items to one paragraph. The helper's read-back check lists any such text as missing.
+- Silent drops - three markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.9.0 (converter checked offline 2026-12-07). Indented (four-space) code blocks, top-level raw HTML blocks such as `<div>...</div>`, and every paragraph after the first inside a list item. Use fenced code blocks, avoid raw HTML, and keep list items to one paragraph. The helper's read-back check lists any such text as missing.
 
-- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.2.0 an emoji heading gets the right style range, checked offline 2026-10-26). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
+- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.9.0 an emoji heading gets the right style range, checked offline 2026-12-07). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
 
 - Append after a non-empty last paragraph - fixed in workspace-mcp 2.1.2. `populate_from_markdown` with `replace_existing=false` now opens a new paragraph when the tab's last paragraph has text, and stops the first appended paragraph inheriting a bullet from a last list item. On 2.1.0 and earlier the first appended paragraph joined the last one ("...last lineFirst appended line", confirmed live on 1.26.1); on such a pin, first add a newline at the end of the tab (`modify_doc_text` with `end_of_segment=true` and `text="\n"`). The helper's `--append` follows the server's rule on 2.1.2 and later, and inserts the break itself on older converters.
 
@@ -709,7 +723,7 @@ Parameters: `user_google_email`, `user_google_email`, optional `offset`, `full_c
 
 ### get_drive_file_download_url
 
-Get a download URL for a file.
+Get a download URL for a file. In the stdio deployment Scribe uses, the file is saved into the managed attachments directory and the path returned. `return_base64: true` (workspace-mcp 2.9.0) also returns the file inline as base64, for clients that cannot reach the path or URL; Scribe does not need it.
 
 ### create_drive_folder
 
@@ -848,11 +862,11 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Sheets. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Sheets. Pass `user_google_email` on every call.
 
 ### list_spreadsheets
 
-List spreadsheets visible to the user (paginates Drive for Sheet-type files).
+List spreadsheets visible to the user (paginates Drive for Sheet-type files). From workspace-mcp 2.9.0 trashed spreadsheets are left out.
 
 ### get_spreadsheet_info
 
@@ -864,7 +878,7 @@ Parameters: `spreadsheet_id`, `user_google_email`.
 
 Read cell values for an A1-notated range.
 
-Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`.
+Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
 
 Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range` when reading large sheets.
 
@@ -874,7 +888,7 @@ From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the shee
 
 Write cell values for a range. Supports overwrite and append modes.
 
-Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`.
+Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
 
 ### format_sheet_range
 
@@ -1021,13 +1035,13 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Slides. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Slides. Pass `user_google_email` on every call.
 
 ### create_presentation
 
 Create a new presentation (new file in Drive).
 
-Parameters: `title`, `user_google_email`. No folder parameter on the pinned 2.5.0 - it lands in My Drive root; move it with `update_drive_file`.
+Parameters: `title`, `user_google_email`. No folder parameter on the pinned 2.9.0 - it lands in My Drive root; move it with `update_drive_file`.
 
 ### get_presentation
 
@@ -1142,7 +1156,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
+The following tools are exposed by workspace-mcp@2.9.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
 
 ### list_contacts
 
@@ -1160,19 +1174,23 @@ Parameters: `resource_name`, `user_google_email`, optional field mask.
 
 Search contacts by name, email, or other fields.
 
-Parameters: `query`, `user_google_email`.
+Parameters: `query`, `user_google_email`, `source` (optional).
+
+`source` is `"saved"` (default) or `"other"` (workspace-mcp 2.7.0), which searches Gmail's "Other contacts", the people the account has emailed but never saved. `"other"` needs the `contacts.other.readonly` scope, which accounts authorised before 2.7.0 do not have. Run `start_google_auth` for the account again before the first `"other"` search. Saved-contact searches and every other Contacts tool keep working without it.
 
 Returns: list of matching contacts with resource names.
 
 ### manage_contact
 
-Create, update, or delete a single contact - action-based interface.
+Create, update, or delete a single contact, or set or remove its photo - action-based interface.
 
 Parameters:
 
-- `action` - `"create"`, `"update"`, or `"delete"`
+- `action` - `"create"`, `"update"`, `"delete"`, `"set_photo"`, or `"delete_photo"` (photo actions from workspace-mcp 2.8.0)
 
-- `resource_name` - required for update/delete
+- `resource_name` - required for every action except create
+
+- `photo_base64` or `file_path` - the image for `set_photo`, up to 5 MiB. A `file_path` must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe). Photo actions change only the photo, not the contact's other fields
 
 - Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
 
@@ -1226,7 +1244,7 @@ Parameters: `action`, list of contact payloads (each with its own fields and, fo
 
 - The People API uses **resource names** like `people/c12345` for contact identifiers, not raw IDs. Always pass the full resource_name returned by list/search/get.
 
-- The People API distinguishes between contacts (people you've explicitly added) and "other contacts" (people you've emailed but not added). `search_contacts` searches your saved contacts by default; "other contacts" may need a different field mask or call.
+- The People API distinguishes between contacts (people you've explicitly added) and "other contacts" (people you've emailed but not added). `search_contacts` searches your saved contacts by default; `source: "other"` (workspace-mcp 2.7.0) searches the other contacts, once the account has re-run `start_google_auth` for the `contacts.other.readonly` scope.
 
 - Workspace org contacts (directory) are separate from personal contacts. Within an org, the directory is searchable via the same People API but the result set may differ depending on org settings.
 
@@ -1265,7 +1283,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Tasks. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Tasks. Pass `user_google_email` on every call.
 
 ### list_task_lists
 
@@ -1410,7 +1428,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Forms. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Forms. Pass `user_google_email` on every call.
 
 ### create_form
 
@@ -1539,7 +1557,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.5.0 for Google Chat. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.9.0 for Google Chat. Pass `user_google_email` on every call.
 
 ### list_spaces
 

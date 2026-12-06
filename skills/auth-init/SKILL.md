@@ -191,7 +191,7 @@ Example - replacing the manifest args entirely:
   "mcpServers": {
     "scribe": {
       "args": [
-        "workspace-mcp@2.5.0",
+        "workspace-mcp@2.9.0",
         "--permissions", "gmail:readonly", "drive:full", "docs:full"
       ]
     }
