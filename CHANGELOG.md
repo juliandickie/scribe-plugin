@@ -33,7 +33,7 @@ Ships the `workspace-mcp` 2.9.0 pin to installed copies (PR #10). It carries the
 - `make test` passes 56 of 56 under 2.9.0.
 - Live on 2.9.0 with an existing token, no re-consent. Test A, sent the way the maintainer's weekly stack review sends (HTML, `include_signature: false`, no `from_email`), went out From the bare login address, because that identity has no display name of its own. So the 2.9.0 fix does not change that call. Test B, the same call plus `from_email` set to the account's default alias, went out From `Name <alias>`.
 - Test C closes the check left open after the 2.5.0 bump. A plain-text draft with an attachment was saved as `multipart/mixed` holding a `multipart/alternative` (text/plain and text/html, one unwrapped paragraph) plus the attachment. The draft is still in the Drafts folder.
-- Not yet run - a live push into a scratch Doc and a live `doc-tab-populate --write --check`, open since the 2.2.0 bump.
+- After the release, the same day - a live push through `manage_doc_tab` (replace, then append) and a live `doc-tab-populate --write --check` and `--append --check` into a scratch Doc all passed. The table came out as one native table, the emoji heading kept its style alone, the append started its own paragraph, and the nested list came out flat as expected. Both refused a file holding only raw HTML and left the tab unchanged. This closes the item open since the 2.2.0 bump.
 
 ## 1.3.4 - 2026-11-17
 
