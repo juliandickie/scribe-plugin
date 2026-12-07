@@ -91,7 +91,7 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/doc-tab-populate --account <email> --doc <doc-id> 
 
 ## Table integrity check - after any populate route
 
-Both tab routes above (`--tab-id`, and `--doc-id` without `--tab-id`) go through the converter behind `manage_doc_tab populate_from_markdown` (the helper uses the same one). From workspace-mcp 2.1.2 (upstream PR #929) it renders GFM tables as native Doc tables, and the pinned 2.9.0 emits them (checked offline 2026-12-07; the live acceptance test is still pending). On 2.1.0 and earlier its table rendering failed SILENTLY - every GFM table flattened to one paragraph of raw pipe text and the tool still reported success - so the check stays until a live push confirms the fix. The `import_to_google_doc` route is unaffected (Drive's native conversion renders tables correctly).
+Both tab routes above (`--tab-id`, and `--doc-id` without `--tab-id`) go through the converter behind `manage_doc_tab populate_from_markdown` (the helper uses the same one). From workspace-mcp 2.1.2 (upstream PR #929) it renders GFM tables as native Doc tables, and the pinned 2.9.0 emits them (checked offline, then live on 2026-12-07). On 2.1.0 and earlier its table rendering failed SILENTLY - every GFM table flattened to one paragraph of raw pipe text and the tool still reported success - so the check stays as a cheap guard against a regression. The `import_to_google_doc` route is unaffected (Drive's native conversion renders tables correctly).
 
 If the source markdown contains any GFM table (a separator row like `|---|---|`), then after the populate succeeds -
 
