@@ -578,6 +578,10 @@ class EndToEndSafety(unittest.TestCase):
             self.run_cli("--write")
         self.assertIn("none of it renders", str(cm.exception))
         self.assertEqual(self.svc.writes, [])
+        code, out = self.run_cli()
+        self.assertEqual(code, dtp.EXIT_OK)
+        self.assertIn("WARN - none of the file's text renders", out)
+        self.assertEqual(self.svc.writes, [])
 
     def test_allow_empty_clears_and_check_empty_alone_fails(self):
         self.md.write_text("", encoding="utf-8")

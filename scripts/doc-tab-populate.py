@@ -635,6 +635,11 @@ def run(argv=None) -> int:
     astral_risk = src["astral"] and not features["utf16"]
     if astral_risk:
         print(f"WARN - {astral_warning(src['astral'])}")
+    # manage_doc_tab refuses a replace like this from 2.7.1, rather than wiping the tab.
+    renders_nothing = bool(blocks) and not [r for r in requests if "deleteContentRange" not in r]
+    if renders_nothing:
+        print("WARN - none of the file's text renders (raw HTML or indented code only?), so --write "
+              "refuses it and --append writes nothing")
 
     from_index = append_index(end) + break_first if a.append else 0
     if a.write or a.append:
@@ -647,8 +652,7 @@ def run(argv=None) -> int:
             raise HelperError(f"{path.name} has no text to write. Refusing to "
                               f"{'clear the tab' if a.write else 'append nothing'} - "
                               "pass --allow-empty if clearing the tab is really intended.")
-        if a.write and blocks and not [r for r in requests if "deleteContentRange" not in r]:
-            # manage_doc_tab refuses this too from 2.7.1, rather than wiping the tab.
+        if a.write and renders_nothing:
             raise HelperError(f"{path.name} has text, but none of it renders (raw HTML or indented code "
                               "only?), so the tab was left unchanged.")
         if not requests:
@@ -697,13 +701,16 @@ def main():
     try:
         sys.exit(run())
     except HelperError as exc:
+        sys.stdout.flush()  # keep the error after the summary line when output is piped
         print(f"ERROR - {exc}", file=sys.stderr)
         sys.exit(exc.code)
     except KeyboardInterrupt:
+        sys.stdout.flush()
         print("ERROR - interrupted. If a write was in progress, run --check before anything else.",
               file=sys.stderr)
         sys.exit(EXIT_UNKNOWN_WRITE)
     except Exception as exc:  # never a traceback, never exit 1 (which means text missing)
+        sys.stdout.flush()
         print(f"ERROR - unexpected {type(exc).__name__}: {exc}. If a write was in progress, "
               "run --check before anything else.", file=sys.stderr)
         sys.exit(EXIT_USAGE)
