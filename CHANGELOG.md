@@ -2,6 +2,37 @@
 
 Releases before 1.3.3 are described on the [GitHub releases page](https://github.com/juliandickie/scribe-plugin/releases).
 
+## 1.3.6 - 2026-12-15
+
+Ships the `workspace-mcp` 2.10.2 pin to installed copies. Gmail drafts can now be listed, revised, deleted and sent, and Markdown that used to vanish inside Google Docs lists and quotes now arrives.
+
+### Upstream - workspace-mcp 2.9.0 to 2.10.2
+
+- No tool is renamed or removed. The tool count stays at 118 across the plugin's 12 tool groups, and every change is an added optional parameter or a new action. The release notes list no security fixes.
+- Gmail - `draft_gmail_message` gains `action` `list`, `update` and `delete`, with `draft_id`, `clear_fields`, `query`, `page_size` and `page_token`. `send_gmail_message` with `draft_id` sends a reviewed draft as it stands (2.10.0).
+- Docs - the Markdown converter keeps later paragraphs and code blocks inside a list item, and headings and code blocks inside a blockquote (2.10.2). Every earlier version dropped them with a success response. `get_doc_as_markdown` restarts nested numbered lists under each parent (2.10.0).
+- Drive - exports keep dots in a title, so `Plan v1.2` exports as `Plan v1.2.pdf`. `get_drive_shareable_link` reads Shared Drive permissions (2.10.0), and `get_drive_file_permissions` reports permissions it cannot see as unknown (2.10.2).
+- Sheets - ranges parse when a quoted tab title holds an escaped quote (2.10.1). `append_table_rows` leaves null cells empty (2.10.2).
+- Calendar - times without an offset, without seconds or with fractional seconds convert correctly, and `query_freebusy` reports group expansion (2.10.2).
+- Chat - `list_spaces` takes a `page_token` (2.10.0).
+- Forms - responses show the respondent's email and score (2.10.1), and `get_form` keeps the "Other" choice (2.10.2).
+
+### OAuth
+
+- No re-consent. The Forms read tools and the Chat read tools now ask for narrower scopes, and every stored account already holds them.
+
+### Plugin changes
+
+- The gmail and chat skills and `docs/services.md` teach the new parameters. The docs and push skills no longer tell Claude to avoid second paragraphs in list items.
+
+### Verified on 2026-12-15
+
+- Offline stdio handshake of 2.9.0 and 2.10.2 with the plugin's env and 12-module tool list - 118 tools on both, three tools with new optional parameters.
+- Every converter gotcha in the docs skill run through both converters. Still true on 2.10.2 - nested lists flatten, and top-level indented code and raw HTML blocks are dropped.
+- `make test` passes 56 of 56 under 2.10.2.
+- Live on 2.10.2 with an existing token - `manage_doc_tab` replace then append, and `doc-tab-populate --write --check` (16 of 16 blocks), into a scratch Doc. The second paragraph and the code block inside list items, and the quoted heading, all arrived.
+- Live - `draft_gmail_message` `action: "list"`. Not tested live - draft update, delete and send by `draft_id`, and the Chat tools (the Google Chat API is not enabled in the maintainer's Cloud project).
+
 ## 1.3.5 - 2026-12-07
 
 Ships the `workspace-mcp` 2.9.0 pin to installed copies (PR #10). It carries the security fixes from 2.6.0 to 2.8.0 and the 2.9.0 Send As display name fix.

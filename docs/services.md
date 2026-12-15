@@ -138,6 +138,14 @@ The gmail service skill documents the full optional surface (body_format, Send A
 
 Create a draft. Same parameter shape as send, except `to` is optional for a draft.
 
+From workspace-mcp 2.10.0 `action` covers the rest of a draft's life -
+
+- `action: "list"` - drafts with their Draft IDs. Filter with a Gmail `query`, page with `page_size` and `page_token`.
+- `action: "update"` with `draft_id` - revises the draft in place and keeps every field you do not pass. `clear_fields` empties fields, for example `["cc"]`. Pass `body` only to replace the whole body.
+- `action: "delete"` with `draft_id` - permanent, it skips Trash. Ask the user first.
+
+To send a reviewed draft exactly as it stands, call `send_gmail_message` with `draft_id` and no content or address arguments. Like any send, only when the user says to.
+
 ### modify_gmail_message_labels
 
 Apply or remove labels on a single message.
@@ -642,13 +650,13 @@ To overwrite a tab in place instead, skip step 1 and point `--tab` at the existi
 
 - `batch_update_doc` is atomic - if any operation fails, none are applied. Use for invariant-critical updates.
 
-- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.9.0 the converter emits a real `insertTable` for each table (checked offline, then live through `manage_doc_tab` and the helper on 2026-12-07). A list straight after a table sits against the table's bottom border with no gap (seen live 2026-12-07). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
+- Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.10.2 the converter emits a real `insertTable` for each table (checked offline, then live through `manage_doc_tab` and the helper on 2026-12-15). A list straight after a table sits against the table's bottom border with no gap (seen live 2026-12-07). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
 
-- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.9.0 (converter checked offline 2026-12-07). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
+- Nested lists flatten - the converter emits every list item at nesting level 0 under one bullet style, so a two-level list becomes one flat list and a numbered list nested under bullets becomes bullets. Confirmed live on 1.26.1 (2026-10-01), and still flat on the pinned 2.10.2 (converter checked offline 2026-12-15). When hierarchy matters, rewrite the nested items as a flat list with the parent named in each item, or apply nesting afterwards with `batch_update_doc`. The helper's check prints `WARN - nested lists flattened` when this happens.
 
-- Silent drops - three markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.9.0 (converter checked offline 2026-12-07). Indented (four-space) code blocks, top-level raw HTML blocks such as `<div>...</div>`, and every paragraph after the first inside a list item. Use fenced code blocks, avoid raw HTML, and keep list items to one paragraph. The helper's read-back check lists any such text as missing.
+- Silent drops - two markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.10.2 (converter checked offline 2026-12-15). Top-level indented (four-space) code blocks, and raw HTML blocks such as `<div>...</div>`. Use fenced code blocks and avoid raw HTML. The helper's read-back check lists any such text as missing. Fixed in workspace-mcp 2.10.2 - later paragraphs and code blocks inside a list item, and headings and code blocks inside a blockquote, which every earlier version dropped.
 
-- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.9.0 an emoji heading gets the right style range, checked offline and live 2026-12-07). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
+- Emoji - fixed in workspace-mcp 2.1.2, which counts offsets in UTF-16 code units as Google Docs does (on the pinned 2.10.2 an emoji heading gets the right style range, checked offline and live 2026-12-15). On 2.1.0 and earlier, any character outside the Basic Multilingual Plane (emoji, some symbols) made the offsets drift by one per character, so each later paragraph inherited the previous paragraph's style and inline bold, italic and links shifted - live on 1.26.1 (2026-10-01), one emoji in an H1 turned every later paragraph into an H1, with a success response. On an older pin, strip emoji first or use `import_to_google_doc` for a new Doc. The helper refuses such files (unless `--allow-astral`) only under a converter older than 2.1.2.
 
 - Append after a non-empty last paragraph - fixed in workspace-mcp 2.1.2. `populate_from_markdown` with `replace_existing=false` now opens a new paragraph when the tab's last paragraph has text, and stops the first appended paragraph inheriting a bullet from a last list item. On 2.1.0 and earlier the first appended paragraph joined the last one ("...last lineFirst appended line", confirmed live on 1.26.1); on such a pin, first add a newline at the end of the tab (`modify_doc_text` with `end_of_segment=true` and `text="\n"`). The helper's `--append` follows the server's rule on 2.1.2 and later, and inserts the break itself on older converters.
 
@@ -862,7 +870,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Sheets. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Sheets. Pass `user_google_email` on every call.
 
 ### list_spreadsheets
 
@@ -1035,13 +1043,13 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Slides. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Slides. Pass `user_google_email` on every call.
 
 ### create_presentation
 
 Create a new presentation (new file in Drive).
 
-Parameters: `title`, `user_google_email`. No folder parameter on the pinned 2.9.0 - it lands in My Drive root; move it with `update_drive_file`.
+Parameters: `title`, `user_google_email`. No folder parameter on the pinned 2.10.2 - it lands in My Drive root; move it with `update_drive_file`.
 
 ### get_presentation
 
@@ -1156,7 +1164,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
+The following tools are exposed by workspace-mcp@2.10.2 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
 
 ### list_contacts
 
@@ -1283,7 +1291,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Tasks. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Tasks. Pass `user_google_email` on every call.
 
 ### list_task_lists
 
@@ -1428,7 +1436,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Forms. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Forms. Pass `user_google_email` on every call.
 
 ### create_form
 
@@ -1557,13 +1565,13 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Google Chat. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Google Chat. Pass `user_google_email` on every call.
 
 ### list_spaces
 
 List Chat spaces the user is a member of.
 
-Parameters: `user_google_email`, optional pagination, optional `space_id` (workspace-mcp 2.4.2) - pass a space (`spaces/X` or the bare ID) to list its members instead of spaces: people, apps and groups with their role and invite state.
+Parameters: `user_google_email`, optional `page_size` and `page_token` (workspace-mcp 2.10.0, which returns a `Next page token` when there are more spaces), optional `space_id` (workspace-mcp 2.4.2) - pass a space (`spaces/X` or the bare ID) to list its members instead of spaces: people, apps and groups with their role and invite state.
 
 ### get_messages
 
