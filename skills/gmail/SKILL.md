@@ -137,6 +137,14 @@ Key optional params (the live tool schema carries the full list and defaults; th
 
 Create a draft. Same surface as `send_gmail_message`. `to` is optional for a draft (you can save a recipient-less draft); for a plain send, still supply it. This is the default for any reply you are not explicitly told to send. Drafted replies attach to their thread and appear inline in the original conversation.
 
+From workspace-mcp 2.10.0 `action` covers the rest of a draft's life -
+
+- `action: "list"` - drafts with their Draft IDs. Filter with a Gmail `query`, page with `page_size` and `page_token`.
+- `action: "update"` with `draft_id` - revises the draft in place and keeps every field you do not pass. `clear_fields` empties fields, for example `["cc"]`. Pass `body` only to replace the whole body.
+- `action: "delete"` with `draft_id` - permanent, it skips Trash. Ask the user first.
+
+To send a reviewed draft exactly as it stands, call `send_gmail_message` with `draft_id` and no content or address arguments. Like any send, only when the user says to.
+
 ### Attachments (send and draft)
 
 `attachments` is a list; each item is one of three shapes. Pick by where the file already is -

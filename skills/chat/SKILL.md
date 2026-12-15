@@ -25,13 +25,13 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.9.0 for Google Chat. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.10.2 for Google Chat. Pass `user_google_email` on every call.
 
 ### list_spaces
 
 List Chat spaces the user is a member of.
 
-Parameters: `user_google_email`, optional pagination, optional `space_id` (workspace-mcp 2.4.2) - pass a space (`spaces/X` or the bare ID) to list its members instead of spaces: people, apps and groups with their role and invite state.
+Parameters: `user_google_email`, optional `page_size` and `page_token` (workspace-mcp 2.10.0, which returns a `Next page token` when there are more spaces), optional `space_id` (workspace-mcp 2.4.2) - pass a space (`spaces/X` or the bare ID) to list its members instead of spaces: people, apps and groups with their role and invite state.
 
 ### get_messages
 
