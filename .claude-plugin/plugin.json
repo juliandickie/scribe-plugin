@@ -1,6 +1,6 @@
 {
   "name": "scribe",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "description": "Scribe - Google Workspace orchestration for Claude Code. Multi-account access to Gmail, Calendar, Drive, Docs, Sheets, Slides, Contacts, Tasks, Forms, and Chat. Ships 14 cross-service workflow commands plus 10 service skills. Wraps taylorwilsdon/google_workspace_mcp.",
   "author": {
     "name": "Julian Dickie",
@@ -49,9 +49,9 @@
         "tasks"
       ],
       "env": {
-        "GOOGLE_CLIENT_SECRET_PATH": "${HOME}/.workspace-mcp/oauth_client.json",
-        "WORKSPACE_MCP_CREDENTIALS_DIR": "${HOME}/.workspace-mcp/credentials",
-        "ALLOWED_FILE_DIRS": "${HOME}/.workspace-mcp/attachments"
+        "GOOGLE_CLIENT_SECRET_PATH": "~/.workspace-mcp/oauth_client.json",
+        "WORKSPACE_MCP_CREDENTIALS_DIR": "~/.workspace-mcp/credentials",
+        "ALLOWED_FILE_DIRS": "~/.workspace-mcp/attachments"
       }
     }
   }
