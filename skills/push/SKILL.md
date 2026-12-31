@@ -55,7 +55,7 @@ Important behaviour -
    "mcpServers": {
      "scribe": {
        "env": {
-         "ALLOWED_FILE_DIRS": "${HOME}/.workspace-mcp/attachments:${HOME}/code/my-project"
+         "ALLOWED_FILE_DIRS": "~/.workspace-mcp/attachments:~/code/my-project"
        }
      }
    }

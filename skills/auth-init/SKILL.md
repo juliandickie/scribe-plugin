@@ -118,15 +118,9 @@ Copy-Item $src.FullName "$env:USERPROFILE\.workspace-mcp\oauth_client.json"
 
 If the user prefers a different path, they can set `GOOGLE_CLIENT_SECRET_PATH` in their `~/.claude/settings.json` MCP env config to override the manifest default - but the canonical path works without any config edits.
 
-### Windows - set explicit paths before first run
+### Windows - no extra path setup
 
-Claude Code may not expand `${HOME}` on Windows, which can leave the server unable to find the OAuth client or write credentials. If you are on Windows, add these to your project `.claude/settings.json` under `mcpServers.scribe.env` before first run, replacing `C:\\Users\\YourName` with your home directory. macOS and Linux expand `${HOME}` and need no override. This Windows path behaviour is not yet verified on a live Windows machine.
-
-```json
-"GOOGLE_CLIENT_SECRET_PATH": "C:\\Users\\YourName\\.workspace-mcp\\oauth_client.json",
-"WORKSPACE_MCP_CREDENTIALS_DIR": "C:\\Users\\YourName\\.workspace-mcp\\credentials",
-"ALLOWED_FILE_DIRS": "C:\\Users\\YourName\\.workspace-mcp\\attachments"
-```
+The manifest gives each path with a leading `~`, and the server turns that into your home folder itself (`%USERPROFILE%` on Windows). Save the file with the PowerShell commands above and carry on. This is tested with Python's Windows path rules, but nobody has confirmed it on a live Windows machine yet.
 
 ## 6. Authenticate via Claude Code
 
@@ -174,7 +168,7 @@ If the user has multiple Google Workspace orgs (e.g. one for agency, one for ins
 
 - "Missing required argument: service_name" - the `start_google_auth` tool requires both `user_google_email` and `service_name`. Valid values include `drive`, `docs`, `gmail`, `calendar`, `sheets`, `slides`, `contacts`, `tasks`, `forms`, `chat`. Use `drive` for the initial setup; it covers the broad scope set.
 
-- **Windows - credentials or client file not found after setup:** This is the `${HOME}` expansion issue. Set the explicit paths shown in "Windows - set explicit paths before first run" above, in your project `.claude/settings.json` under `mcpServers.scribe.env`.
+- **Windows - the error names a path that starts with `${HOME}`:** The installed copy of Scribe is 1.3.6 or older. Update the plugin, then quit and reopen Claude. If no newer version is available, set `HOME` once in PowerShell with `[Environment]::SetEnvironmentVariable('HOME', $env:USERPROFILE, 'User')`, then quit and reopen Claude. Setting `HOME` fixed it for the Windows user who reported it.
 
 If the user hits any other friction, walk them through it. Refer them to the plugin README for screenshots and the multi-org appendix.
 

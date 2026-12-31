@@ -101,7 +101,7 @@ scribe-plugin/
 │   ├── switch.sh                # Multi-org OAuth client symlink switcher
 │   ├── doc-tab-populate         # Wrapper - runs the helper under the pinned workspace-mcp via uvx
 │   ├── doc-tab-populate.py      # Fill a Doc tab from a markdown file, then read it back
-│   └── tests/                   # Offline unittest suite for the helper (make test)
+│   └── tests/                   # Offline unittest suite for the helper and the manifest paths (make test)
 ├── docs/
 │   ├── multi-org-setup.md       # Cross-Workspace OAuth client setup
 │   ├── workflows.md             # Full reference for the 14 workflow skills
@@ -178,7 +178,7 @@ make validate           # JSON parse check + skill structure check
 make publish VERSION=x.y.z   # Bump version in both manifests, commit, tag, push, gh release
 make icons              # Regenerate icon variants from docs/images/icon-1024.png
 make release-notes      # Show commits since last tag (helps draft notes)
-make test               # Offline tests for scripts/doc-tab-populate under the pinned workspace-mcp
+make test               # Offline tests for the helper and the manifest paths under the pinned workspace-mcp
 ```
 
 ### Releasing a new version

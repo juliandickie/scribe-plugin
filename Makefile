@@ -25,7 +25,7 @@ validate: ## Validate manifests parse and skill structure is intact
 		test -x $$f && echo "  $$f - present and executable" || { echo "  MISSING or not executable - $$f"; exit 1; }; \
 	done
 
-test: ## Run the offline tests for scripts/doc-tab-populate under the pinned workspace-mcp
+test: ## Run the offline tests for the helper and the manifest paths under the pinned workspace-mcp
 	@pin=$$(grep -o '"workspace-mcp@[^"]*"' .claude-plugin/plugin.json | head -n 1 | tr -d '"' | cut -d @ -f 2); \
 	echo "Testing against workspace-mcp $$pin"; \
 	uvx --from "workspace-mcp==$$pin" python -m unittest discover -s scripts/tests -v

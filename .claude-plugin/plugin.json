@@ -49,9 +49,9 @@
         "tasks"
       ],
       "env": {
-        "GOOGLE_CLIENT_SECRET_PATH": "${HOME}/.workspace-mcp/oauth_client.json",
-        "WORKSPACE_MCP_CREDENTIALS_DIR": "${HOME}/.workspace-mcp/credentials",
-        "ALLOWED_FILE_DIRS": "${HOME}/.workspace-mcp/attachments"
+        "GOOGLE_CLIENT_SECRET_PATH": "~/.workspace-mcp/oauth_client.json",
+        "WORKSPACE_MCP_CREDENTIALS_DIR": "~/.workspace-mcp/credentials",
+        "ALLOWED_FILE_DIRS": "~/.workspace-mcp/attachments"
       }
     }
   }
