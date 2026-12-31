@@ -1,0 +1,29 @@
+name: Tests
+
+# The team uses Scribe on Windows, and it is built on a Mac. A fault that shows only on
+# Windows (issue 5) used to reach the team first.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv
+      - run: make test
+      - name: The helper script starts
+        run: scripts/doc-tab-populate --help
