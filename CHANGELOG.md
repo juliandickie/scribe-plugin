@@ -2,7 +2,9 @@
 
 Releases before 1.3.3 are described on the [GitHub releases page](https://github.com/juliandickie/scribe-plugin/releases).
 
-## Unreleased
+## 1.3.7 - 2027-01-01
+
+Scribe can find its Google sign-in on Windows.
 
 ### Fixed
 
