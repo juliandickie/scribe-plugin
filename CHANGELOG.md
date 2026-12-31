@@ -9,6 +9,7 @@ Releases before 1.3.3 are described on the [GitHub releases page](https://github
 - Windows - Scribe could not find its OAuth client or credentials, because `plugin.json` used `${HOME}` and Windows does not set `HOME` (issue 5). The three paths now start with `~`, which the server expands itself on every platform. macOS and Linux paths do not change.
 - The setup guide no longer asks Windows users to set the three paths by hand.
 - Windows - the Doc tab helper could read a file from a folder that holds sign-ins, such as `~/.workspace-mcp/credentials`, and put it in a Doc. The check looked for `/`, and Windows paths use `\`.
+- The same helper read such a file when its folder was written another way, for example `/System/Volumes/Data/Users/...` on a Mac.
 - `make test` checks the paths with the pinned server's own functions, and passes on a Windows machine at GitHub with `HOME` unset. Nobody has signed in to Google through it on Windows yet.
 
 Caution - 1.3.6 and older left a folder literally named `${HOME}` in the project folder on Windows. Do not type that name without quotes in a terminal, because the terminal reads it as your real home folder. Check that the folder holds no files, then delete it in File Explorer. If Explorer refuses, run this in Git Bash from the project folder, with the single quotes. It removes only empty folders.

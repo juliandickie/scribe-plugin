@@ -489,6 +489,24 @@ class SafetyAndErrors(unittest.TestCase):
         f.write_text("{}")
         self.assertTrue(dtp.is_secret(self.tmp / "CREDS" / f.name, creds))
 
+    def test_a_second_spelling_of_a_secret_folder_is_refused(self):
+        creds = self.tmp / "creds"
+        creds.mkdir()
+        (creds / "a.txt").write_text("x")
+        data = Path("/System/Volumes/Data")  # on a Mac, every file has this second address
+        spelled = [data / creds.resolve().relative_to("/") / "a.txt"] if data.is_dir() else []
+        other = self.tmp / "other"
+        with mock.patch.object(Path, "resolve", lambda self, strict=False: self):  # a system that does not know that the two are one
+            try:
+                other.symlink_to(creds, target_is_directory=True)
+                spelled.append(other / "a.txt")
+            except OSError:  # Windows allows a link only to an admin
+                pass
+            for path in spelled:
+                self.assertTrue(dtp.is_secret(path, creds), path)
+        self.assertTrue(dtp.is_secret(self.tmp / ".\u017fsh" / "key", creds))  # a Mac opens .ssh by this name too
+        self.assertFalse(dtp.is_secret(self.tmp / "notes.md", creds))
+
     def test_scribe_home_refused_except_attachments(self):
         with mock.patch.dict(os.environ, {"HOME": str(self.tmp), "USERPROFILE": str(self.tmp)}):
             base = self.tmp / ".workspace-mcp"
