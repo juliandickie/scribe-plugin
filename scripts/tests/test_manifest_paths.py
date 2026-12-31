@@ -44,12 +44,14 @@ class ManifestPaths(unittest.TestCase):
         self.assertEqual(ENV["ALLOWED_FILE_DIRS"].split(ntpath.pathsep), ["~/.workspace-mcp/attachments"])
 
     def test_this_machine_without_home(self):
-        home = Path.home()
         environ = {k: v for k, v in os.environ.items() if k != "HOME"} | ENV
         with mock.patch.dict(os.environ, environ, clear=True):
+            home = Path.home()
             self.assertEqual(Path(get_client_secrets_path()), home / ".workspace-mcp" / "oauth_client.json")
             self.assertEqual(Path(get_default_credentials_dir()), home / ".workspace-mcp" / "credentials")
-            self.assertIn((home / ".workspace-mcp" / "attachments").resolve(), _get_allowed_file_dirs())
+            allowed = _get_allowed_file_dirs()
+        # The attachments folder is always allowed, so a wrong value shows up as an extra entry.
+        self.assertEqual([d for d in allowed if "$" in str(d)], [])
 
 
 if __name__ == "__main__":
