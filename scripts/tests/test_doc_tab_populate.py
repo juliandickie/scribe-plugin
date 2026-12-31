@@ -18,6 +18,8 @@ from pathlib import Path
 from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1]
+# Windows cannot start a shell script by itself. which() finds Git Bash before the WSL one.
+BASH = shutil.which("bash")
 spec = importlib.util.spec_from_file_location("dtp", SCRIPTS / "doc-tab-populate.py")
 dtp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dtp)
@@ -485,10 +487,10 @@ class SafetyAndErrors(unittest.TestCase):
         (creds).mkdir()
         f = creds / "me@x.com.json"
         f.write_text("{}")
-        self.assertTrue(dtp.is_secret(Path(str(f).replace("/creds/", "/CREDS/")), creds))
+        self.assertTrue(dtp.is_secret(self.tmp / "CREDS" / f.name, creds))
 
     def test_scribe_home_refused_except_attachments(self):
-        with mock.patch.dict(os.environ, {"HOME": str(self.tmp)}):
+        with mock.patch.dict(os.environ, {"HOME": str(self.tmp), "USERPROFILE": str(self.tmp)}):
             base = self.tmp / ".workspace-mcp"
             (base / "attachments").mkdir(parents=True)
             (base / "notes.md").write_text("x")
@@ -655,7 +657,7 @@ class EndToEndSafety(unittest.TestCase):
 @unittest.skipUnless(shutil.which("uvx"), "uvx not installed")
 class Wrapper(unittest.TestCase):
     def test_wrapper_uses_the_pinned_version(self):
-        out = subprocess.run([str(SCRIPTS / "doc-tab-populate"), "--version"],
+        out = subprocess.run([BASH, (SCRIPTS / "doc-tab-populate").as_posix(), "--version"],
                              capture_output=True, text=True, timeout=300)
         self.assertEqual(out.returncode, 0, out.stderr)
         pin, _ = dtp.manifest_info()
@@ -668,7 +670,7 @@ class Wrapper(unittest.TestCase):
         (tmp / ".claude-plugin").mkdir()
         (tmp / ".claude-plugin" / "plugin.json").write_text("{}")
         shutil.copy2(SCRIPTS / "doc-tab-populate", tmp / "scripts" / "doc-tab-populate")
-        out = subprocess.run([str(tmp / "scripts" / "doc-tab-populate"), "--version"],
+        out = subprocess.run([BASH, (tmp / "scripts" / "doc-tab-populate").as_posix(), "--version"],
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 2)
         self.assertIn("could not read the workspace-mcp pin", out.stderr)

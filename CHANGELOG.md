@@ -8,13 +8,17 @@ Releases before 1.3.3 are described on the [GitHub releases page](https://github
 
 - Windows - Scribe could not find its OAuth client or credentials, because `plugin.json` used `${HOME}` and Windows does not set `HOME` (issue 5). The three paths now start with `~`, which the server expands itself on every platform. macOS and Linux paths do not change.
 - The setup guide no longer asks Windows users to set the three paths by hand.
-- Not yet run on a Windows machine. `make test` checks the paths with Python's Windows path rules and the pinned server's own functions.
+- Windows - the Doc tab helper could read a file from a folder that holds sign-ins, such as `~/.workspace-mcp/credentials`, and put it in a Doc. The check looked for `/`, and Windows paths use `\`.
 
 Caution - 1.3.6 and older left a folder literally named `${HOME}` in the project folder on Windows. Do not type that name without quotes in a terminal, because the terminal reads it as your real home folder. Check that the folder holds no files, then delete it in File Explorer. If Explorer refuses, run this in Git Bash from the project folder, with the single quotes. It removes only empty folders.
 
 ```bash
 rmdir -p '${HOME}/.workspace-mcp/credentials'
 ```
+
+### Added
+
+- Every pull request runs the tests on Windows, macOS and Linux.
 
 ## 1.3.6 - 2026-12-15
 

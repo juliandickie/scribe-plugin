@@ -411,9 +411,10 @@ def astral_warning(n: int) -> str:
 # ---------------------------------------------------------------- file safety
 
 def _under(path: Path, base: Path) -> bool:
-    """Case-insensitive containment, because macOS volumes usually are."""
-    p, b = str(path).lower(), str(base).lower().rstrip("/")
-    return p == b or p.startswith(b + "/")
+    """Case-insensitive containment, because macOS and Windows volumes usually are. Compares
+    folder by folder, because Windows does not use "/"."""
+    p, b = ([part.lower() for part in x.parts] for x in (path, base))
+    return p[:len(b)] == b
 
 
 def protected_dirs(creds_dir: Path) -> list:
