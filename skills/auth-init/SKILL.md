@@ -120,7 +120,7 @@ If the user prefers a different path, they can set `GOOGLE_CLIENT_SECRET_PATH` i
 
 ### Windows - no extra path setup
 
-The manifest gives each path with a leading `~`, and the server turns that into your home folder itself (`%USERPROFILE%` on Windows). Save the file with the PowerShell commands above and carry on. This is tested with Python's Windows path rules, but nobody has confirmed it on a live Windows machine yet.
+The manifest gives each path with a leading `~`, and the server turns that into your home folder itself (`%USERPROFILE%` on Windows). Save the file with the PowerShell commands above and carry on. The path tests pass on a Windows machine at GitHub. Nobody has signed in to Google through it on Windows yet.
 
 ## 6. Authenticate via Claude Code
 
