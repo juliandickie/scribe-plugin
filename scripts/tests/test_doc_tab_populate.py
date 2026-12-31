@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -506,6 +506,8 @@ class SafetyAndErrors(unittest.TestCase):
                 self.assertTrue(dtp.is_secret(path, creds), path)
         self.assertTrue(dtp.is_secret(self.tmp / ".\u017fsh" / "key", creds))  # a Mac opens .ssh by this name too
         self.assertFalse(dtp.is_secret(self.tmp / "notes.md", creds))
+        win = PureWindowsPath  # the rule for Windows paths, tested on every system
+        self.assertTrue(dtp._under(win(r"C:\Users\A\.workspace-mcp\credentials\a.json"), win(r"c:/users/a/.workspace-mcp")))
 
     def test_scribe_home_refused_except_attachments(self):
         with mock.patch.dict(os.environ, {"HOME": str(self.tmp), "USERPROFILE": str(self.tmp)}):
