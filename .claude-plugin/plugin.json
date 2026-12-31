@@ -33,7 +33,7 @@
     "scribe": {
       "command": "uvx",
       "args": [
-        "workspace-mcp@2.10.2",
+        "workspace-mcp@2.12.0",
         "--tools",
         "appscript",
         "calendar",
