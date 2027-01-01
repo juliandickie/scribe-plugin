@@ -61,7 +61,7 @@ Parameters:
 
 - Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
 
-- `person` (workspace-mcp 2.11.0) - any writable field in the shape `get_contact` returns with `raw: true`, for fields with no parameter of their own. Each field given replaces that whole field and `[]` clears it, so read the contact first and send back the full list
+- `person` (workspace-mcp 2.11.0) - writable fields in the shape `get_contact` returns with `raw: true`, for details the other parameters cannot hold, such as phonetic names, events and external IDs. Each field given replaces that whole field and `[]` clears it. So read the contact first, and send only the fields you change, each with its full list. In `names`, first take out `metadata`, `displayName`, `displayNameLastFirst` and `unstructuredName`, or Google may keep the old name. Read-only fields such as photos are refused, and so is a field also set through its own parameter
 
 - `user_google_email`
 

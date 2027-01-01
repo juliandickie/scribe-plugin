@@ -99,6 +99,13 @@ class FakeTab:
         return body
 
 
+def flat_list(text):
+    """A tab whose every line is a top-level bullet, as converters before 2.11.1 left nested lists."""
+    tab = FakeTab(text)
+    tab.apply([{"createParagraphBullets": {"range": {"startIndex": 1, "endIndex": len(tab.cells) + 1}}}], "t.0")
+    return tab
+
+
 def fake_doc(tabs):
     """tabs - list of (tab_id, title, FakeTab or None for a tab without documentTab, children)."""
     def one(tid, title, tab, children=()):
@@ -327,7 +334,7 @@ class Check(unittest.TestCase):
         self.assertEqual(result["tab"]["nested_bullets"], 2)
         self.assertEqual(result["warnings"], [])
         # a tab written by a converter older than 2.11.1 holds every item at the top level
-        flat = fake_doc([("t.0", "T", FakeTab("top\nnested one\nnested two\ntop two\n"))])
+        flat = fake_doc([("t.0", "T", flat_list("top\nnested one\nnested two\ntop two\n"))])
         self.assertTrue(any("nested lists flattened" in w for w in dtp.check(md, flat, "t.0")["warnings"]))
 
     def test_nested_levels_match_the_source(self):
@@ -455,7 +462,7 @@ class EndToEnd(unittest.TestCase):
         self.md.write_text("- a\n  - b\n", encoding="utf-8")
         code, out = self.run_cli("--tab", "t.0", "--file", str(self.md), "--write", "--strict")
         self.assertEqual(code, 0, out)
-        self.svc.tabs["t.0"] = FakeTab("a\nb\n")  # what a converter older than 2.11.1 left behind
+        self.svc.tabs["t.0"] = flat_list("a\nb\n")  # what a converter older than 2.11.1 left behind
         code, out = self.run_cli("--tab", "t.0", "--file", str(self.md), "--check", "--strict")
         self.assertEqual(code, 3, out)
         self.assertIn("WARN - nested lists flattened", out)

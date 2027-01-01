@@ -20,18 +20,18 @@ Releases before 1.3.3 are described on the [GitHub releases page](https://github
 - Gmail - `group_by_thread` on `search_gmail_messages` (2.11.0) and `format: "metadata"` on `get_gmail_thread_content` (2.11.2) show conversations without their bodies.
 - Docs - `populate_from_markdown` keeps nested list levels (2.11.1). `inspect_doc_structure` `find_text` returns the range of each match (2.11.0). `get_doc_as_markdown` reads real checkbox states (2.11.2), and section, header and footer changes in `batch_update_doc` honour `tab_id` (2.11.2).
 - Calendar - `event_types` and `order_by` on `get_events` (2.11.0).
-- Drive - `search_drive_files` accepts `>=`, `<=` and `'me' in owners` (2.11.0), and `sharedWithMe` and `starred != true` (2.11.2), as query clauses.
+- Drive - `search_drive_files` accepts `>=`, `<=` and `'me' in owners` (2.11.0), and `sharedWithMe` and `starred != true` (2.11.2), as query clauses. `create_doc` and `create_spreadsheet` warn when a new file stayed in My Drive root because the Drive permission is missing (2.11.0).
 - Sheets - `append` on `modify_sheet_values` adds rows with no named table (2.11.0).
 - Contacts - `raw` on `get_contact`, `person` on `manage_contact`, and names in `get_contact_group` (2.11.0).
-- Chat - `message_id` on `get_messages` (2.11.0), and `create_space_name`, `member_emails` and `pin` on `send_message` (2.11.2).
+- Chat - `message_id` on `get_messages` (2.11.0), and `create_space_name`, `member_emails` and `pin` on `send_message` (2.11.2). `search_messages` reports the spaces it could not read, instead of "no messages found" (2.12.0).
 - Credential files are written in one step, so an interrupted save cannot leave half a file (2.11.0).
 - Not adopted - the new settings `WORKSPACE_MCP_ALLOWED_RECIPIENTS`, `WORKSPACE_MCP_ALLOW_PUBLIC_SHARING` (2.12.0), `WORKSPACE_MCP_CALENDAR_MAX_SEND_UPDATES` and `WORKSPACE_MCP_GMAIL_TIMEZONE` (2.11.0), and byte-range downloads (`return_base64` with `offset` and `length`, 2.11.2). Scribe saves those files to disk. Unset, the settings change nothing.
 
 ### Changed
 
 - The gmail, docs, push, workspace, calendar, drive, sheets, contacts and chat skills and `docs/services.md` teach the changes above. `thread-to-doc` reads the end of a cut email before it writes the Doc, and `follow-up-tracker` checks for replies without downloading the bodies.
-- The docs skill no longer says that nested lists flatten. It now warns about the part that remains - numbered items inside a bulleted list arrive as bullets.
-- The Doc tab helper's nested-list warning says to write the tab again, because only a tab from an older converter is flat now.
+- The docs skill no longer says that nested lists flatten. It now warns about the part that remains - numbered items inside a bulleted list arrive as bullets, and a list inside a blockquote arrives with none.
+- The Doc tab helper's nested-list warning names the two causes that remain (a tab from an older converter, or a list inside a blockquote), and says that a rewrite also replaces edits made in the Doc since.
 - The test simulator models list nesting. It ignored nesting before, so the two nested-list tests passed whatever the converter did.
 
 ### Tested

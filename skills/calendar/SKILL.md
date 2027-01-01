@@ -41,7 +41,7 @@ Parameters:
 
 - `event_types` (optional, workspace-mcp 2.11.0) - return only these types: `"default"`, `"birthday"`, `"focusTime"`, `"fromGmail"`, `"outOfOffice"`, `"workingLocation"`. Pass `["default"]` for ordinary meetings without birthdays, working locations and events Gmail added. Pass `["outOfOffice"]` for time away only
 
-- `order_by` (optional, workspace-mcp 2.11.0) - `"startTime"` (default, needs `single_events`) or `"updated"`, which lists the least recently changed event first
+- `order_by` (optional, workspace-mcp 2.11.0) - `"startTime"` (the default while `single_events` is true, and refused when it is false) or `"updated"`, which lists the least recently changed event first
 
 - `user_google_email`
 

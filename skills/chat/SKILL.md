@@ -59,7 +59,7 @@ Parameters:
 
 - `thread_key` (optional, to reply in a thread)
 
-- `create_space_name` with optional `member_emails` (workspace-mcp 2.11.2) - create a new named space, add up to 49 people, and post the message there. This adds real people to a space, so confirm the name and the people with the user first
+- `create_space_name` with optional `member_emails` (workspace-mcp 2.11.2) - create a new named space, add up to 49 people by email address (not groups), and post the message there. Use it without `space_id` or `thread_name`. This adds real people to a space, so confirm the name and the people with the user first
 
 - `pin` (optional, workspace-mcp 2.11.2) - pin the message in its space
 
@@ -70,6 +70,8 @@ Parameters:
 Search messages by keyword across spaces the user has access to.
 
 Parameters: `query`, optional space filter, `user_google_email`.
+
+From workspace-mcp 2.12.0 a search across spaces says when it skipped some (`Skipped N spaces due to API errors`), and fails when it could read none. Before, both looked like "no messages found". When spaces were skipped, tell the user that the result is not complete.
 
 ### create_reaction
 

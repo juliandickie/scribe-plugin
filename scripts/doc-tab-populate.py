@@ -393,8 +393,9 @@ def check(markdown: str, doc: dict, tab_id: str, from_index: int = 0) -> dict:
     if src["nested_items"] and tab["nested_bullets"] < src["nested_items"]:
         warnings.append(
             f"nested lists flattened - source has {src['nested_items']} nested list items, tab has "
-            f"{tab['nested_bullets']} nested bullets. Converters before workspace-mcp 2.11.1 render every "
-            "list level flat, so write the tab again with the pinned version.")
+            f"{tab['nested_bullets']} nested bullets. Either the tab was written before workspace-mcp "
+            "2.11.1, or the list is inside a blockquote, which the converter writes without bullets. A rewrite "
+            "replaces everything in the tab, so first check that nobody has edited it since.")
     if src["astral"] and not writer_features()["utf16"]:
         warnings.append(astral_warning(src["astral"]))
     return {"expected": len(expected), "missing": missing, "warnings": warnings,

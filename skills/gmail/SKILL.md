@@ -39,7 +39,7 @@ Parameters:
 
 - `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. From workspace-mcp 2.9.0 it also adds Gmail's preview text as a `Snippet` line per result. Default output is unchanged when omitted.
 
-- `group_by_thread` (optional, workspace-mcp 2.11.0) - one result per conversation instead of one per message, with the thread ID, preview and link. `page_size` and `page_token` then count conversations. Add `include_headers: true` for each conversation's message count, subject, last sender, last date, last message ID and labels (drafts, spam and trash are not counted). Use it for triage and for "who replied last", where one busy thread would otherwise fill the page.
+- `group_by_thread` (optional, workspace-mcp 2.11.0) - one result per conversation instead of one per message, with the thread ID, preview and link. `page_size` and `page_token` then count conversations. Add `include_headers: true` for each conversation's message count, subject, last sender, last date, last message ID and labels. Drafts, spam and trash are skipped, unless the conversation holds nothing else, but their labels still show. Use it for triage and for "who replied last", where one busy thread would otherwise fill the page.
 
 Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
@@ -47,7 +47,7 @@ Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
 Fetch one message by ID.
 
-**A long email is cut at 20,000 characters.** The body then ends with `[Content truncated...]` and the end of the email is missing. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000` and the same `body_format` and `include_links`, and follow `next_offset` until `complete` is true.
+**A long email is cut at 20,000 characters.** The text then stops at `[Content truncated...]` and the end of the email is missing. Links or attachments may still be listed after that marker. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000` and the same `body_format` and `include_links`, and follow `next_offset` until `complete` is true. One page is not enough for an email over 40,000 characters. Paging does not cover a `body_format: raw` read, or an email attached to this one (the marker is then inside its `ATTACHED MESSAGE` block). For both, pass `full: true` with `body_format: raw` and read the saved file.
 
 Parameters:
 
@@ -89,7 +89,7 @@ Parameters:
 
 - `format` (optional, workspace-mcp 2.11.2) - `"metadata"` lists each message's ID, subject, sender, recipients, dates, labels and preview without the bodies. Use it to see who wrote last, or to pick which messages to read. The default is `"full"`
 
-Returns: ordered list of messages in the thread. Each body is cut at 20,000 characters. Read the rest of a message that ends with `[Content truncated...]` with `get_gmail_message_content` and `page_offset: 20000`. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
+Returns: ordered list of messages in the thread. Each body is cut at 20,000 characters. When a message shows `[Content truncated...]`, read the rest with `get_gmail_message_content`, from `page_offset: 20000` until `complete` is true. A full thread read does not show the ID you need for that (its `Message-ID` header is a different thing). Get it from `get_gmail_thread_content` with `format: "metadata"`, on the `Message ID` line. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
 
 ### get_gmail_threads_content_batch
 
@@ -117,7 +117,7 @@ Send a new message, reply, or forward. For a plain new message pass `to`, `subje
 
 Key optional params (the live tool schema carries the full list and defaults; these are the ones that change behaviour) -
 
-- `body_format` - `plain` (default) or `html`. **Use `html` for any email a person reads.** `plain` sends `text/plain`, whose line breaks are fixed at about 70 characters when it is sent, so it cannot reflow on a phone, and a signature added on send (WiseStamp) arrives broken with it. Wrap each paragraph in `<p>`, never entity-escape the tags, and read the draft back raw to check `Content-Type: text/html` (dev-docs/2026-08-11-gmail-draft-plaintext-hard-wraps.md). workspace-mcp 2.4.1 gives plain-text drafts and sends with attachments the same HTML alternative as attachment-free plain messages, so the ~76 character hard wrap on send is fixed upstream, but `html` stays the rule - WiseStamp and the reader's client still need real paragraphs. From workspace-mcp 2.1.2 an entity-escaped HTML body (`&lt;p&gt;...`) is rejected before sending. From workspace-mcp 2.12.0 the HTML copy of a `plain` body turns bare web addresses into links, and runs of `- ` or `1. ` lines into lists. Other Markdown such as `**bold**` arrives as typed. The tool's own description now says to prefer `plain`. Keep to `html` anyway, for the reasons above.
+- `body_format` - `plain` (default) or `html`. **Use `html` for any email a person reads.** `plain` sends `text/plain`, whose line breaks are fixed at about 70 characters when it is sent, so it cannot reflow on a phone, and a signature added on send (WiseStamp) arrives broken with it. Wrap each paragraph in `<p>`, never entity-escape the tags, and read the draft back raw to check `Content-Type: text/html` (dev-docs/2026-08-11-gmail-draft-plaintext-hard-wraps.md). workspace-mcp 2.4.1 gives plain-text drafts and sends with attachments the same HTML alternative as attachment-free plain messages, so the ~76 character hard wrap on send is fixed upstream, but `html` stays the rule - WiseStamp and the reader's client still need real paragraphs. From workspace-mcp 2.1.2 an entity-escaped HTML body (`&lt;p&gt;...`) is rejected before sending. From workspace-mcp 2.12.0 the HTML copy of a `plain` body turns bare web addresses into links, and runs of `- ` or `1. ` lines into lists. Other Markdown such as `**bold**` arrives as typed. The tool's own description now says to prefer `plain`. Keep to `html` anyway. Nobody has tested a 2.12.0 `plain` email with a signature added on send.
 
 - `cc`, `bcc` - additional recipients.
 
@@ -135,7 +135,7 @@ Key optional params (the live tool schema carries the full list and defaults; th
 
 - `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading. `quote_original` requires `thread_id`. Given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread. From workspace-mcp 2.8.0 a reply with `quote_original: true` still goes out when the quote cannot be built, and the result says why the quote was left out. `quote_original` stays off by default.
 
-- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded). With `reply_all`, `to` becomes optional. From workspace-mcp 2.11.2 the send or draft stops with an error when the tool cannot read every recipient of the original, instead of leaving someone off. Then nothing was sent or saved. Read the original's To and Cc, and pass `to` and `cc` yourself without `reply_all`. If one is unclear, ask the user who should get the reply.
+- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded). With `reply_all`, `to` becomes optional. From workspace-mcp 2.11.2 the send or draft stops with an error when the tool cannot read every recipient of the original, instead of leaving someone off. Then nothing was sent or saved. Work out the list yourself and pass it without `reply_all`: the sender (Reply-To when there is one, otherwise From) goes in `to`, everyone else on the original's To and Cc goes in `cc`, and the user's own addresses are left out. If one is unclear, ask the user who should get the reply.
 
 - `forward_message_id` plus `include_forwarded_attachments` - forward an existing message, attachments included.
 
@@ -229,7 +229,7 @@ Create or delete filters.
 
 - Batch operations return per-item success/failure. Always check the response for partial failures before reporting success.
 
-- Long emails are cut at 20,000 characters on every read tool (message, thread and both batch reads). Look for `[Content truncated...]` before you treat an email as read, and page through the rest with `page_offset`.
+- Long emails are cut at 20,000 characters on every read tool (message, thread and both batch reads). Look for `[Content truncated...]` before you treat an email as read, and page through the rest with `page_offset` until `complete` is true.
 
 - Email body is plain text unless you pass `body_format: html` - the tool does not detect HTML from the content. A plain-text body is hard-wrapped at about 70 characters on send, and the stored draft still looks clean, so only the raw MIME shows it. Fixed upstream in workspace-mcp 2.4.1 for plain bodies with attachments; keep `html` anyway. Default to `html` for correspondence.
 

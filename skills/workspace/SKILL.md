@@ -27,7 +27,7 @@ These are the canonical sequences for common multi-step shapes.
 
 ### Email to Doc
 
-1. Gmail - `search_gmail_messages` to find the thread, then `get_gmail_thread_content` to pull the full text. An email longer than 20,000 characters is cut, so read its end with `get_gmail_message_content` and `page_offset` (gmail skill).
+1. Gmail - `search_gmail_messages` to find the thread, then `get_gmail_thread_content` to pull the full text. An email longer than 20,000 characters is cut, so read the rest with `get_gmail_message_content` and `page_offset` until `complete` is true (gmail skill).
 
 2. Drive - if attachments matter, `get_gmail_attachment_content` then `create_drive_file` to save them into a client/contact subfolder.
 

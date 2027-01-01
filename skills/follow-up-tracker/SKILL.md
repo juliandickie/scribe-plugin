@@ -29,7 +29,7 @@ User input arrives in `$ARGUMENTS` as a free-form string. Parse for:
 
 4. **Filter** - to those with no reply (threads where the latest message is the user's sent one, with no incoming after).
 
-5. **Optional draft** - if `--draft-replies`, `draft_gmail_message` per item with a polite follow-up referencing the original.
+5. **Optional draft** - if `--draft-replies`, read each original with `get_gmail_message_content` (step 3 gives its `Message ID`), then `draft_gmail_message` with a polite follow-up referencing it.
 
 6. **Return** - list with subject, recipient, days-since-sent, and (if drafted) draft URLs.
 

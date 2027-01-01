@@ -44,7 +44,7 @@ Parameters:
 
 - `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. From workspace-mcp 2.9.0 it also adds Gmail's preview text as a `Snippet` line per result. Default output is unchanged when omitted.
 
-- `group_by_thread` (optional, workspace-mcp 2.11.0) - one result per conversation instead of one per message, with the thread ID, preview and link. `page_size` and `page_token` then count conversations. Add `include_headers: true` for each conversation's message count, subject, last sender, last date, last message ID and labels (drafts, spam and trash are not counted). Use it for triage and for "who replied last", where one busy thread would otherwise fill the page.
+- `group_by_thread` (optional, workspace-mcp 2.11.0) - one result per conversation instead of one per message, with the thread ID, preview and link. `page_size` and `page_token` then count conversations. Add `include_headers: true` for each conversation's message count, subject, last sender, last date, last message ID and labels. Drafts, spam and trash are skipped, unless the conversation holds nothing else, but their labels still show. Use it for triage and for "who replied last", where one busy thread would otherwise fill the page.
 
 Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
@@ -52,7 +52,7 @@ Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
 Fetch one message by ID.
 
-**A long email is cut at 20,000 characters.** The body then ends with `[Content truncated...]` and the end of the email is missing. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000` and the same `body_format` and `include_links`, and follow `next_offset` until `complete` is true.
+**A long email is cut at 20,000 characters.** The text then stops at `[Content truncated...]` and the end of the email is missing. Links or attachments may still be listed after that marker. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000` and the same `body_format` and `include_links`, and follow `next_offset` until `complete` is true. One page is not enough for an email over 40,000 characters. Paging does not cover a `body_format: raw` read, or an email attached to this one (the marker is then inside its `ATTACHED MESSAGE` block). For both, pass `full: true` with `body_format: raw` and read the saved file.
 
 Parameters:
 
@@ -94,7 +94,7 @@ Parameters:
 
 - `format` (optional, workspace-mcp 2.11.2) - `"metadata"` lists each message's ID, subject, sender, recipients, dates, labels and preview without the bodies. Use it to see who wrote last, or to pick which messages to read. The default is `"full"`
 
-Returns: ordered list of messages in the thread. Each body is cut at 20,000 characters. Read the rest of a message that ends with `[Content truncated...]` with `get_gmail_message_content` and `page_offset: 20000`. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
+Returns: ordered list of messages in the thread. Each body is cut at 20,000 characters. When a message shows `[Content truncated...]`, read the rest with `get_gmail_message_content`, from `page_offset: 20000` until `complete` is true. A full thread read does not show the ID you need for that (its `Message-ID` header is a different thing). Get it from `get_gmail_thread_content` with `format: "metadata"`, on the `Message ID` line. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
 
 ### get_gmail_threads_content_batch
 
@@ -132,7 +132,7 @@ Parameters:
 
 - `include_signature` - from workspace-mcp 2.9.0 a send with `include_signature: false` looks up the Send As display name of the address it sends from (earlier versions sent From the bare address). Without `from_email` that address is the login, not the default alias, so pass `from_email` to send as the alias with its name
 
-- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded); with it, `to` becomes optional. From workspace-mcp 2.11.2 the send or draft stops with an error when the tool cannot read every recipient of the original, instead of leaving someone off. Then nothing was sent or saved. Read the original's To and Cc, and pass `to` and `cc` yourself without `reply_all`. If one is unclear, ask the user who should get the reply
+- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded); with it, `to` becomes optional. From workspace-mcp 2.11.2 the send or draft stops with an error when the tool cannot read every recipient of the original, instead of leaving someone off. Then nothing was sent or saved. Work out the list yourself and pass it without `reply_all`: the sender (Reply-To when there is one, otherwise From) goes in `to`, everyone else on the original's To and Cc goes in `cc`, and the user's own addresses are left out. If one is unclear, ask the user who should get the reply
 
 - `forward_message_id` plus `include_forwarded_attachments` - forward an existing message, attachments included
 
@@ -216,7 +216,7 @@ Create or delete filters.
 
 - Batch operations return per-item success/failure. Always check the response for partial failures before reporting success.
 
-- Long emails are cut at 20,000 characters on every read tool (message, thread and both batch reads). Look for `[Content truncated...]` before you treat an email as read, and page through the rest with `page_offset`.
+- Long emails are cut at 20,000 characters on every read tool (message, thread and both batch reads). Look for `[Content truncated...]` before you treat an email as read, and page through the rest with `page_offset` until `complete` is true.
 
 - Email body can be plain text or HTML. Detect by content; the tool accepts either via `body` param.
 
@@ -283,7 +283,7 @@ Parameters:
 
 - `event_types` (optional, workspace-mcp 2.11.0) - return only these types: `"default"`, `"birthday"`, `"focusTime"`, `"fromGmail"`, `"outOfOffice"`, `"workingLocation"`. Pass `["default"]` for ordinary meetings without birthdays, working locations and events Gmail added. Pass `["outOfOffice"]` for time away only
 
-- `order_by` (optional, workspace-mcp 2.11.0) - `"startTime"` (default, needs `single_events`) or `"updated"`, which lists the least recently changed event first
+- `order_by` (optional, workspace-mcp 2.11.0) - `"startTime"` (the default while `single_events` is true, and refused when it is false) or `"updated"`, which lists the least recently changed event first
 
 - `user_google_email`
 
@@ -472,7 +472,7 @@ Enumerate tabs, headings, structure.
 
 Parameters: `document_id`, `user_google_email`, optional `tab_id`, `detailed`, `find_text`. Returns: tab list with IDs and titles, heading hierarchy.
 
-`find_text` (workspace-mcp 2.11.0) adds `text_matches`, the start and end index of each place a phrase occurs in the tab's body and table cells. The count is exact, and up to 50 matches are listed. Use it to get a range to format, restyle or delete, instead of working out offsets by hand. The indexes stay right after an emoji (checked live 2027-01-01). An edit moves every index after it, so search again after each edit, or work from the last match back to the first.
+`find_text` (workspace-mcp 2.11.0) adds `text_matches`, the start and end index of each place a phrase occurs in the tab's body and table cells. The search is case-sensitive and stays within one paragraph. The count is exact, and up to 50 matches are listed. Use it to get a range to format, restyle or delete, instead of working out offsets by hand. The indexes stay right after an emoji (checked live 2027-01-01). An edit moves every index after it, so search again after each edit, or work from the last match back to the first.
 
 Without `tab_id` it reports the FIRST tab's statistics (including up to 100 `empty_paragraph_ranges`) alongside the `tabs` list. When you only need tab ids and titles, call it with no `tab_id` and `detailed=false` and read only `tabs`; from the shell, the helper's `--list-tabs` prints just the ids, titles and tab URLs (see "Populate a tab from a file" below).
 
@@ -666,9 +666,9 @@ To overwrite a tab in place instead, skip step 1 and point `--tab` at the existi
 
 - Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.12.0 each table arrives as a real table (checked live through `manage_doc_tab` and the helper on 2027-01-01). A list straight after a table sits against the table's bottom border with no gap (seen live 2026-12-07). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
 
-- Nested lists - fixed in workspace-mcp 2.11.1, which keeps every level (up to nine) on `populate_from_markdown`. Checked live on 2.12.0 (2027-01-01) with three levels of bullets and two of numbers, as a replace and as an append, through `manage_doc_tab` and the helper. Earlier versions put every item at the top level with a success response, so a tab filled before then may still be flat. Write it again to fix it. The helper's check prints `WARN - nested lists flattened` for such a tab.
+- Nested lists - fixed in workspace-mcp 2.11.1, which keeps every level (up to nine) on `populate_from_markdown`. Checked live on 2.12.0 (2027-01-01) with three levels of bullets and two of numbers, as a replace and as an append, through `manage_doc_tab` and the helper. Earlier versions put every item at the top level with a success response, so a tab filled before then may still be flat, and the helper's check prints `WARN - nested lists flattened` for it. A rewrite fixes it but replaces everything in the tab, later edits by people included, and the check does not report those edits. So ask the user first, or fill a new tab and keep the old one ("Replace a tab's content from a file" above). A list inside a blockquote still arrives with no bullets at all on 2.12.0, and gives the same `WARN`. Take the list out of the quote.
 
-- Mixed nested lists lose their numbers - each list takes one style from its outermost level, so numbered items inside a bulleted list arrive as indented bullets, and bulleted items inside a numbered list take letters (the first half seen live on 2.12.0, 2027-01-01, with a success response and no `WARN`). When the numbers matter, make the outer list numbered too, or write the number into the item's text.
+- Mixed nested lists lose their numbers - each list takes one style from its outermost level, so numbered items inside a bulleted list arrive as indented bullets, and bulleted items inside a numbered list take letters (the first half seen live on 2.12.0, 2027-01-01, with a success response and no `WARN`). When the numbers matter, make the outer list numbered too (the inner items then show a, b, c), or write the number into the item's text.
 
 - Silent drops - two markdown constructs vanish on `populate_from_markdown` with a success response, confirmed live on 1.26.1 and still dropped on the pinned 2.12.0 (converter checked offline 2027-01-01). Top-level indented (four-space) code blocks, and raw HTML blocks such as `<div>...</div>`. Use fenced code blocks and avoid raw HTML. The helper's read-back check lists any such text as missing. Fixed in workspace-mcp 2.10.2 - later paragraphs and code blocks inside a list item, and headings and code blocks inside a blockquote, which every earlier version dropped.
 
@@ -912,7 +912,7 @@ From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the shee
 
 Write cell values for a range. Supports overwrite and append modes.
 
-Parameters: `spreadsheet_id`, `range_name`, `values` (2D array), `user_google_email`. It overwrites `range_name` by default. `append: true` (workspace-mcp 2.11.0) adds the rows after the existing data it finds from `range_name` (for example `Sheet1!A:D`), and needs no named table. It inserts whole sheet rows, so cells below that data in other columns move down too. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range_name` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
+Parameters: `spreadsheet_id`, `range_name`, `values` (2D array), `user_google_email`. It overwrites `range_name` by default. `append: true` (workspace-mcp 2.11.0) adds the rows after the existing data it finds from `range_name` (for example `Sheet1!A:D`), and needs no named table. It works with `values` or `file_path` only. It inserts whole sheet rows, so cells below that data in other columns move down too. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range_name` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
 
 ### format_sheet_range
 
@@ -1000,7 +1000,7 @@ Move rows within a sheet.
 
 2. `append_table_rows` with `[timestamp, sender, subject, link_to_thread, classification, status]`.
 
-If the target sheet is not a structured table, use `modify_sheet_values` instead to write the row at the next empty row found via `read_sheet_values` on the relevant column.
+If the target sheet is not a structured table, use `modify_sheet_values` with `append: true` instead. If other columns hold data below the rows, write to the next empty row by its number, because `append` would push that data down.
 
 ### Read a config sheet
 
@@ -1218,7 +1218,7 @@ Parameters:
 
 - Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
 
-- `person` (workspace-mcp 2.11.0) - any writable field in the shape `get_contact` returns with `raw: true`, for fields with no parameter of their own. Each field given replaces that whole field and `[]` clears it, so read the contact first and send back the full list
+- `person` (workspace-mcp 2.11.0) - writable fields in the shape `get_contact` returns with `raw: true`, for details the other parameters cannot hold, such as phonetic names, events and external IDs. Each field given replaces that whole field and `[]` clears it. So read the contact first, and send only the fields you change, each with its full list. In `names`, first take out `metadata`, `displayName`, `displayNameLastFirst` and `unstructuredName`, or Google may keep the old name. Read-only fields such as photos are refused, and so is a field also set through its own parameter
 
 - `user_google_email`
 
@@ -1617,7 +1617,7 @@ Parameters:
 
 - `thread_key` (optional, to reply in a thread)
 
-- `create_space_name` with optional `member_emails` (workspace-mcp 2.11.2) - create a new named space, add up to 49 people, and post the message there. This adds real people to a space, so confirm the name and the people with the user first
+- `create_space_name` with optional `member_emails` (workspace-mcp 2.11.2) - create a new named space, add up to 49 people by email address (not groups), and post the message there. Use it without `space_id` or `thread_name`. This adds real people to a space, so confirm the name and the people with the user first
 
 - `pin` (optional, workspace-mcp 2.11.2) - pin the message in its space
 
@@ -1628,6 +1628,8 @@ Parameters:
 Search messages by keyword across spaces the user has access to.
 
 Parameters: `query`, optional space filter, `user_google_email`.
+
+From workspace-mcp 2.12.0 a search across spaces says when it skipped some (`Skipped N spaces due to API errors`), and fails when it could read none. Before, both looked like "no messages found". When spaces were skipped, tell the user that the result is not complete.
 
 ### create_reaction
 
