@@ -173,9 +173,9 @@ Parameters:
 
 - `message_id`
 
-- `add_labels[]`
+- `add_label_ids[]`
 
-- `remove_labels[]`
+- `remove_label_ids[]`
 
 - `user_google_email`
 
@@ -217,7 +217,7 @@ Create or delete filters.
 
 1. `search_gmail_messages` with `query="label:promotions is:read"`, collect IDs.
 
-2. `batch_modify_gmail_message_labels` with `remove_labels=["INBOX"]`.
+2. `batch_modify_gmail_message_labels` with `remove_label_ids=["INBOX"]`.
 
 ## Gotchas
 

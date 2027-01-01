@@ -77,7 +77,7 @@ From workspace-mcp 2.12.0 a search across spaces says when it skipped some (`Ski
 
 Add an emoji reaction to a specific message.
 
-Parameters: `message_name`, `emoji`, `user_google_email`.
+Parameters: `message_id`, `emoji_unicode`, `user_google_email`.
 
 ### download_chat_attachment
 

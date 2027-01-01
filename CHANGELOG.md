@@ -32,6 +32,7 @@ Releases before 1.3.3 are described on the [GitHub releases page](https://github
 - The gmail, docs, push, workspace, calendar, drive, sheets, contacts and chat skills and `docs/services.md` teach the changes above. `thread-to-doc` reads the end of a cut email before it writes the Doc, and `follow-up-tracker` checks for replies without downloading the bodies.
 - The docs skill no longer says that nested lists flatten. It now warns about the part that remains - numbered items inside a bulleted list arrive as bullets, and a list inside a blockquote arrives with none.
 - The Doc tab helper's nested-list warning names the two causes that remain (a tab from an older converter, or a list inside a blockquote), and says that a rewrite also replaces edits made in the Doc since.
+- The service skills named parameters that the tools do not have, for example `add_labels` for `add_label_ids` and `rows` for `values`. Those on 11 tools are corrected against the live tool list.
 - The test simulator models list nesting. It ignored nesting before, so the two nested-list tests passed whatever the converter did.
 
 ### Tested

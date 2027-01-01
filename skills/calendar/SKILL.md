@@ -123,7 +123,7 @@ Parameters:
 
 - `action`
 
-- `start`, `end`
+- `start_time`, `end_time`
 
 - `user_google_email`
 

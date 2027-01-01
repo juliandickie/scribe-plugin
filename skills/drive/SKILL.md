@@ -93,7 +93,7 @@ Create a Drive file from content. Accepts inline text content, a `fileUrl` refer
 
 Copy a file.
 
-Parameters: `file_id`, `destination_folder_id`, `new_name` (optional).
+Parameters: `file_id`, `parent_folder_id` (optional), `new_name` (optional), `user_google_email`.
 
 ### update_drive_file
 
@@ -107,7 +107,9 @@ Parameters:
 
 - `file_id`
 
-- `email`
+- `action` - `"grant"` to share with one person or group, `"grant_batch"` for several in `recipients`
+
+- `share_with` - the email address, for `grant`
 
 - `role` - `"reader"`, `"writer"`, `"commenter"`, or `"owner"`
 

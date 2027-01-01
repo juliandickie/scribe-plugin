@@ -41,9 +41,9 @@ Parameters: `spreadsheet_id`, `user_google_email`.
 
 Read cell values for an A1-notated range.
 
-Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
+Parameters: `spreadsheet_id`, `range_name` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
 
-Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range` when reading large sheets.
+Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range_name` when reading large sheets.
 
 From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the sheet's own row numbers (not from 1), which cuts 14 to 21 percent of the tokens per read and keeps writes back on the right row. Anything that parsed the old shape needs the new one.
 
@@ -71,7 +71,7 @@ Parameters: `title`, optional `sheet_names` (list of tab names), optional `folde
 
 Add a new sheet (tab) to an existing spreadsheet, or copy a tab into another spreadsheet.
 
-Parameters: `spreadsheet_id`, `title`, `user_google_email`, optional `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
+Parameters: `spreadsheet_id`, `sheet_name`, `user_google_email`, optional `source_sheet_name` and `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
 
 ### manage_sheet_tab
 
@@ -121,7 +121,7 @@ List structured tables defined within a spreadsheet (named tables, not raw data 
 
 Append one or more rows to a structured table. This is the canonical pattern for tracking sheets where you want strict append semantics.
 
-Parameters: `spreadsheet_id`, `table_name` (or table reference), `rows[][]`, `user_google_email`.
+Parameters: `spreadsheet_id`, `table_id` (from `list_sheet_tables`), `values` (2D array), `user_google_email`.
 
 ### resize_sheet_dimensions
 

@@ -160,9 +160,9 @@ Parameters:
 
 - `message_id`
 
-- `add_labels[]`
+- `add_label_ids[]`
 
-- `remove_labels[]`
+- `remove_label_ids[]`
 
 - `user_google_email`
 
@@ -204,7 +204,7 @@ Create or delete filters.
 
 1. `search_gmail_messages` with `query="label:promotions is:read"`, collect IDs.
 
-2. `batch_modify_gmail_message_labels` with `remove_labels=["INBOX"]`.
+2. `batch_modify_gmail_message_labels` with `remove_label_ids=["INBOX"]`.
 
 ## Gotchas
 
@@ -365,7 +365,7 @@ Parameters:
 
 - `action`
 
-- `start`, `end`
+- `start_time`, `end_time`
 
 - `user_google_email`
 
@@ -666,7 +666,7 @@ To overwrite a tab in place instead, skip step 1 and point `--tab` at the existi
 
 - Tables - `populate_from_markdown` renders GFM tables as native Doc tables from workspace-mcp 2.1.2 (upstream PR #929), the same as `import_to_google_doc`. On the pinned 2.12.0 each table arrives as a real table (checked live through `manage_doc_tab` and the helper on 2027-01-01). A list straight after a table sits against the table's bottom border with no gap (seen live 2026-12-07). Every version through 2.1.0 flattened each table to a single paragraph of raw pipe text while still returning success. Because that failure was silent, keep checking after a populate of table-bearing markdown - the helper's check counts native tables against the source and prints `WARN - tables flattened` on a mismatch, and without the helper run detailed `inspect_doc_structure` on the tab and check two things - the table count matches the source markdown, and no paragraph text starts with `| `. If a table flattened, run the repair pass - working bottom-up so indexes stay valid, for each pipe-text table replace the range `[start_index, end_index - 1]` with a single space via `modify_doc_text`, then `create_table_with_data` at `start_index + 1` with the 2D array parsed from the source markdown (always pass `tab_id`), then re-inspect to confirm table count matches and zero pipe paragraphs remain. Procedure proven 7-for-7 on 2026-07-13. Full history in `docs/issues/populate-from-markdown-table-rendering.md`.
 
-- Nested lists - fixed in workspace-mcp 2.11.1, which keeps every level (up to nine) on `populate_from_markdown`. Checked live on 2.12.0 (2027-01-01) with three levels of bullets and two of numbers, as a replace and as an append, through `manage_doc_tab` and the helper. Earlier versions put every item at the top level with a success response, so a tab filled before then may still be flat, and the helper's check prints `WARN - nested lists flattened` for it. A rewrite fixes it but replaces everything in the tab, later edits by people included, and the check does not report those edits. So ask the user first, or fill a new tab and keep the old one ("Replace a tab's content from a file" above). A list inside a blockquote still arrives with no bullets at all on 2.12.0, and gives the same `WARN`. Take the list out of the quote.
+- Nested lists - fixed in workspace-mcp 2.11.1, which keeps every level (up to nine) on `populate_from_markdown`. Checked live on 2.12.0 (2027-01-01) with three levels of bullets and two of numbers, as a replace and as an append, through `manage_doc_tab` and the helper. Earlier versions put every item at the top level with a success response, so a tab filled before then may still be flat, and the helper's check prints `WARN - nested lists flattened` for it. A rewrite fixes it but replaces everything in the tab, later edits by people included, and the check does not report those edits. So ask the user first, or fill a new tab and keep the old one ("Replace a tab's content from a file" above). A list inside a blockquote still arrives with no bullets or numbers at all on 2.12.0. Only a nested one gives the `WARN`, so a flat one is lost with a clean check. Take the list out of the quote.
 
 - Mixed nested lists lose their numbers - each list takes one style from its outermost level, so numbered items inside a bulleted list arrive as indented bullets, and bulleted items inside a numbered list take letters (the first half seen live on 2.12.0, 2027-01-01, with a success response and no `WARN`). When the numbers matter, make the outer list numbered too (the inner items then show a, b, c), or write the number into the item's text.
 
@@ -771,7 +771,7 @@ Create a Drive file from content. Accepts inline text content, a `fileUrl` refer
 
 Copy a file.
 
-Parameters: `file_id`, `destination_folder_id`, `new_name` (optional).
+Parameters: `file_id`, `parent_folder_id` (optional), `new_name` (optional), `user_google_email`.
 
 ### update_drive_file
 
@@ -785,7 +785,9 @@ Parameters:
 
 - `file_id`
 
-- `email`
+- `action` - `"grant"` to share with one person or group, `"grant_batch"` for several in `recipients`
+
+- `share_with` - the email address, for `grant`
 
 - `role` - `"reader"`, `"writer"`, `"commenter"`, or `"owner"`
 
@@ -902,9 +904,9 @@ Parameters: `spreadsheet_id`, `user_google_email`.
 
 Read cell values for an A1-notated range.
 
-Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
+Parameters: `spreadsheet_id`, `range_name` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
 
-Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range` when reading large sheets.
+Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range_name` when reading large sheets.
 
 From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the sheet's own row numbers (not from 1), which cuts 14 to 21 percent of the tokens per read and keeps writes back on the right row. Anything that parsed the old shape needs the new one.
 
@@ -932,7 +934,7 @@ Parameters: `title`, optional `sheet_names` (list of tab names), optional `folde
 
 Add a new sheet (tab) to an existing spreadsheet, or copy a tab into another spreadsheet.
 
-Parameters: `spreadsheet_id`, `title`, `user_google_email`, optional `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
+Parameters: `spreadsheet_id`, `sheet_name`, `user_google_email`, optional `source_sheet_name` and `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
 
 ### manage_sheet_tab
 
@@ -982,7 +984,7 @@ List structured tables defined within a spreadsheet (named tables, not raw data 
 
 Append one or more rows to a structured table. This is the canonical pattern for tracking sheets where you want strict append semantics.
 
-Parameters: `spreadsheet_id`, `table_name` (or table reference), `rows[][]`, `user_google_email`.
+Parameters: `spreadsheet_id`, `table_id` (from `list_sheet_tables`), `values` (2D array), `user_google_email`.
 
 ### resize_sheet_dimensions
 
@@ -1212,11 +1214,11 @@ Parameters:
 
 - `action` - `"create"`, `"update"`, `"delete"`, `"set_photo"`, or `"delete_photo"` (photo actions from workspace-mcp 2.8.0)
 
-- `resource_name` - required for every action except create
+- `contact_id` - required for every action except create
 
 - `photo_base64` or `file_path` - the image for `set_photo`, up to 5 MiB. A `file_path` must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe). Photo actions change only the photo, not the contact's other fields
 
-- Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
+- Contact fields, for create and update - `given_name`, `family_name`, `emails`, `phones`, `organizations`, `nicknames`, `urls`, `relations`, `user_defined`, `notes`, `address`, `birthday`. For a single value, `email`, `phone`, `organization` and `job_title` are shorter
 
 - `person` (workspace-mcp 2.11.0) - writable fields in the shape `get_contact` returns with `raw: true`, for details the other parameters cannot hold, such as phonetic names, events and external IDs. Each field given replaces that whole field and `[]` clears it. So read the contact first, and send only the fields you change, each with its full list. In `names`, first take out `metadata`, `displayName`, `displayNameLastFirst` and `unstructuredName`, or Google may keep the old name. Read-only fields such as photos are refused, and so is a field also set through its own parameter
 
@@ -1240,7 +1242,7 @@ Parameters: `action`, group fields, `user_google_email`.
 
 Apply create/update/delete to many contacts in a single batched call.
 
-Parameters: `action`, list of contact payloads (each with its own fields and, for update/delete, resource_name), `user_google_email`.
+Parameters: `action`, `contacts` for create, `updates` with `field` for update (each entry with its `contact_id`, and one People API field such as `emailAddresses` per call), `contact_ids` for delete, `user_google_email`.
 
 ## Common patterns
 
@@ -1635,7 +1637,7 @@ From workspace-mcp 2.12.0 a search across spaces says when it skipped some (`Ski
 
 Add an emoji reaction to a specific message.
 
-Parameters: `message_name`, `emoji`, `user_google_email`.
+Parameters: `message_id`, `emoji_unicode`, `user_google_email`.
 
 ### download_chat_attachment
 
