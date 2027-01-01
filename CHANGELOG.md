@@ -2,6 +2,17 @@
 
 Releases before 1.3.3 are described on the [GitHub releases page](https://github.com/juliandickie/scribe-plugin/releases).
 
+## Unreleased
+
+### Fixed
+
+- Windows - the Doc tab helper could read a file from a folder that holds sign-ins, such as `~/.workspace-mcp/credentials`, and put it in a Doc. The check looked for `/`, and Windows paths use `\`.
+- The same helper read such a file when its folder was written another way, for example `/System/Volumes/Data/Users/...` on a Mac.
+
+### Added
+
+- Every pull request runs the tests on Windows, macOS and Linux.
+
 ## 1.3.7 - 2027-01-01
 
 Scribe can find its Google sign-in on Windows.
