@@ -52,7 +52,7 @@ Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
 Fetch one message by ID.
 
-**A long email is cut at 20,000 characters.** The body then ends with `[Content truncated...]` and the end of the email is missing. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000`, and follow `next_offset` until `complete` is true.
+**A long email is cut at 20,000 characters.** The body then ends with `[Content truncated...]` and the end of the email is missing. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000` and the same `body_format` and `include_links`, and follow `next_offset` until `complete` is true.
 
 Parameters:
 

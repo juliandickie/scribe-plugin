@@ -13,6 +13,35 @@ Releases before 1.3.3 are described on the [GitHub releases page](https://github
 
 - Every pull request runs the tests on Windows, macOS and Linux.
 
+### Upstream - workspace-mcp 2.10.2 to 2.12.0
+
+- No tool is added, renamed or removed. The count stays at 118 across the plugin's 12 tool groups. `send_message` (Chat) no longer requires `space_id`, and every other change is an added optional parameter on 11 tools. The Google permissions are the same, so nobody signs in again.
+- Gmail - **plain-text bodies are now cut at 20,000 characters on every read, as HTML ones already were** (2.11.0). The rest is read with `page_offset`. A reply-all send or draft stops when it cannot read every recipient, instead of leaving someone off (2.11.2). The HTML copy of a plain body turns web addresses into links and list lines into lists (2.12.0).
+- Gmail - `group_by_thread` on `search_gmail_messages` (2.11.0) and `format: "metadata"` on `get_gmail_thread_content` (2.11.2) show conversations without their bodies.
+- Docs - `populate_from_markdown` keeps nested list levels (2.11.1). `inspect_doc_structure` `find_text` returns the range of each match (2.11.0). `get_doc_as_markdown` reads real checkbox states (2.11.2), and section, header and footer changes in `batch_update_doc` honour `tab_id` (2.11.2).
+- Calendar - `event_types` and `order_by` on `get_events` (2.11.0).
+- Drive - `search_drive_files` accepts `>=`, `<=` and `'me' in owners` (2.11.0), and `sharedWithMe` and `starred != true` (2.11.2), as query clauses.
+- Sheets - `append` on `modify_sheet_values` adds rows with no named table (2.11.0).
+- Contacts - `raw` on `get_contact`, `person` on `manage_contact`, and names in `get_contact_group` (2.11.0).
+- Chat - `message_id` on `get_messages` (2.11.0), and `create_space_name`, `member_emails` and `pin` on `send_message` (2.11.2).
+- Credential files are written in one step, so an interrupted save cannot leave half a file (2.11.0).
+- Not adopted - the new settings `WORKSPACE_MCP_ALLOWED_RECIPIENTS`, `WORKSPACE_MCP_ALLOW_PUBLIC_SHARING` (2.12.0), `WORKSPACE_MCP_CALENDAR_MAX_SEND_UPDATES` and `WORKSPACE_MCP_GMAIL_TIMEZONE` (2.11.0), and byte-range downloads (`return_base64` with `offset` and `length`, 2.11.2). Scribe saves those files to disk. Unset, the settings change nothing.
+
+### Changed
+
+- The gmail, docs, push, workspace, calendar, drive, sheets, contacts and chat skills and `docs/services.md` teach the changes above. `thread-to-doc` reads the end of a cut email before it writes the Doc, and `follow-up-tracker` checks for replies without downloading the bodies.
+- The docs skill no longer says that nested lists flatten. It now warns about the part that remains - numbered items inside a bulleted list arrive as bullets.
+- The Doc tab helper's nested-list warning says to write the tab again, because only a tab from an older converter is flat now.
+- The test simulator models list nesting. It ignored nesting before, so the two nested-list tests passed whatever the converter did.
+
+### Tested
+
+- `make test` passes under 2.12.0.
+- Live on 2.12.0 with an existing sign-in. One plain-text email of 23,728 characters came back cut at 20,000, and its second page completed it. The thread and batch reads cut it too, and 2.10.2 returned it whole.
+- Live on 2.12.0, in one scratch Doc - three levels of bullets and two of numbers kept their levels through `manage_doc_tab` and the helper, as a replace and as an append.
+- Live, read only - `group_by_thread`, thread `metadata`, `event_types`, `order_by`, `find_text` and the Drive queries.
+- Not tested live - any send or draft, the reply-all stop (checked offline on malformed headers), `append` in Sheets, the Contacts additions, and Chat.
+
 ## 1.3.7 - 2027-01-01
 
 Scribe can find its Google sign-in on Windows.
