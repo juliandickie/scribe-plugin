@@ -2,7 +2,9 @@
 
 Releases before 1.3.3 are described on the [GitHub releases page](https://github.com/juliandickie/scribe-plugin/releases).
 
-## Unreleased
+## 1.3.8 - 2027-01-02
+
+Scribe runs `workspace-mcp` 2.12.0. Nested lists keep their levels in Google Docs, long emails are read to their end, and the Doc tab helper refuses files from sign-in folders on Windows.
 
 ### Fixed
 
