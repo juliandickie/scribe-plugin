@@ -1,6 +1,6 @@
 ---
 description: Use when the user's request involves Google Drive - folders, files, file uploads, file sharing, permissions, public access checks, or any Drive content operation. Triggers on Drive, folder, file, upload, share, permissions, Drive URL, file ID.
-last-validated: 2026-10-01
+last-validated: 2027-01-01
 ---
 
 # Scribe - Drive
@@ -31,7 +31,7 @@ Search by query.
 
 Parameters:
 
-- `query` - Drive query syntax like `name contains 'X' and mimeType = 'application/vnd.google-apps.folder'`
+- `query` - Drive query syntax like `name contains 'X' and mimeType = 'application/vnd.google-apps.folder'`. From workspace-mcp 2.11.2 `>=`, `<=`, `'me' in owners` (also `writers` and `readers`), `sharedWithMe` and `starred != true` work as query clauses. Earlier versions searched for a query made only of these as literal text, and found nothing or the wrong files
 
 - `user_google_email`
 
@@ -93,7 +93,7 @@ Create a Drive file from content. Accepts inline text content, a `fileUrl` refer
 
 Copy a file.
 
-Parameters: `file_id`, `destination_folder_id`, `new_name` (optional).
+Parameters: `file_id`, `parent_folder_id` (optional), `new_name` (optional), `user_google_email`.
 
 ### update_drive_file
 
@@ -107,7 +107,9 @@ Parameters:
 
 - `file_id`
 
-- `email`
+- `action` - `"grant"` to share with one person or group, `"grant_batch"` for several in `recipients`
+
+- `share_with` - the email address, for `grant`
 
 - `role` - `"reader"`, `"writer"`, `"commenter"`, or `"owner"`
 

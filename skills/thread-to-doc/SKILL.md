@@ -23,7 +23,7 @@ User input arrives in `$ARGUMENTS` as a free-form string. Parse for:
 
 1. **Resolve thread** - prompt user if no `--thread-id`; offer search by sender or subject.
 
-2. **Fetch thread content** - `get_gmail_thread_content` to pull the full thread with all messages.
+2. **Fetch thread content** - `get_gmail_thread_content` to pull the full thread with all messages. Each body is cut at 20,000 characters, so for any message that shows `[Content truncated...]`, read the rest with `get_gmail_message_content`, from `page_offset: 20000` until `complete` is true. Get its ID from the `Message ID` line of the same thread read with `format: "metadata"`. Otherwise the Doc loses the end of that email.
 
 3. **Resolve destination folder** - use `--folder`, OR resolve via client-resolve skill if `--client`, OR default to a "Conversations" folder under My Drive.
 

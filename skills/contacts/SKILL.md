@@ -23,7 +23,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.10.2 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
+The following tools are exposed by workspace-mcp@2.12.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
 
 ### list_contacts
 
@@ -35,7 +35,7 @@ Parameters: `user_google_email`, optional pagination, optional field mask.
 
 Read a specific contact by resource name (returned from search/list as something like `people/c12345`).
 
-Parameters: `resource_name`, `user_google_email`, optional field mask.
+Parameters: `contact_id` (`people/c12345` or just `c12345`), `user_google_email`, `raw` (optional, workspace-mcp 2.11.0). `raw: true` returns every field Google holds as JSON, such as phonetic names, events and external IDs, instead of the text summary.
 
 ### search_contacts
 
@@ -55,11 +55,13 @@ Parameters:
 
 - `action` - `"create"`, `"update"`, `"delete"`, `"set_photo"`, or `"delete_photo"` (photo actions from workspace-mcp 2.8.0)
 
-- `resource_name` - required for every action except create
+- `contact_id` - required for every action except create
 
 - `photo_base64` or `file_path` - the image for `set_photo`, up to 5 MiB. A `file_path` must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe). Photo actions change only the photo, not the contact's other fields
 
-- Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
+- Contact fields, for create and update - `given_name`, `family_name`, `emails`, `phones`, `organizations`, `nicknames`, `urls`, `relations`, `user_defined`, `notes`, `address`, `birthday`. For a single value, `email`, `phone`, `organization` and `job_title` are shorter
+
+- `person` (workspace-mcp 2.11.0) - writable fields in the shape `get_contact` returns with `raw: true`, for details the other parameters cannot hold, such as phonetic names, events and external IDs. Each field given replaces that whole field and `[]` clears it. So read the contact first, and send only the fields you change, each with its full list. In `names`, first take out `metadata`, `displayName`, `displayNameLastFirst` and `unstructuredName`, or Google may keep the old name. Read-only fields such as photos are refused, and so is a field also set through its own parameter
 
 - `user_google_email`
 
@@ -69,7 +71,7 @@ List contact groups (labels/categories).
 
 ### get_contact_group
 
-Read a single contact group, including member contacts.
+Read a single contact group, including member contacts. From workspace-mcp 2.11.0 each member shows a name and email, not only an ID.
 
 ### manage_contact_group
 
@@ -81,7 +83,7 @@ Parameters: `action`, group fields, `user_google_email`.
 
 Apply create/update/delete to many contacts in a single batched call.
 
-Parameters: `action`, list of contact payloads (each with its own fields and, for update/delete, resource_name), `user_google_email`.
+Parameters: `action`, `contacts` for create, `updates` with `field` for update (each entry with its `contact_id`, and one People API field such as `emailAddresses` per call), `contact_ids` for delete, `user_google_email`.
 
 ## Common patterns
 

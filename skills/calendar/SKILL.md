@@ -1,6 +1,6 @@
 ---
 description: Use when the user's request involves Google Calendar - reading events, creating meetings, checking availability, managing focus time or out-of-office, listing calendars, or any scheduling operation. Triggers on calendar, event, meeting, schedule, availability, free/busy, OOO, focus time.
-last-validated: 2026-08-28
+last-validated: 2027-01-01
 ---
 
 # Scribe - Calendar
@@ -38,6 +38,10 @@ Parameters:
 - `max_results` (optional)
 
 - `single_events` (optional) - view recurring events as individual occurrences instead of a collapsed series. Handles exceptions, cancellations, and series that started in the past.
+
+- `event_types` (optional, workspace-mcp 2.11.0) - return only these types: `"default"`, `"birthday"`, `"focusTime"`, `"fromGmail"`, `"outOfOffice"`, `"workingLocation"`. Pass `["default"]` for ordinary meetings without birthdays, working locations and events Gmail added. Pass `["outOfOffice"]` for time away only
+
+- `order_by` (optional, workspace-mcp 2.11.0) - `"startTime"` (the default while `single_events` is true, and refused when it is false) or `"updated"`, which lists the least recently changed event first
 
 - `user_google_email`
 
@@ -119,7 +123,7 @@ Parameters:
 
 - `action`
 
-- `start`, `end`
+- `start_time`, `end_time`
 
 - `user_google_email`
 

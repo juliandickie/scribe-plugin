@@ -25,7 +25,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.10.2 for Sheets. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.12.0 for Sheets. Pass `user_google_email` on every call.
 
 ### list_spreadsheets
 
@@ -41,9 +41,9 @@ Parameters: `spreadsheet_id`, `user_google_email`.
 
 Read cell values for an A1-notated range.
 
-Parameters: `spreadsheet_id`, `range` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
+Parameters: `spreadsheet_id`, `range_name` (e.g. `"Sheet1!A1:C10"`), `user_google_email`. From workspace-mcp 2.6.0, `include_validation: true` also lists the range's data validation rules (dropdowns, checkboxes, ranges, custom formulas), one range per column-wide rule. It is off by default because it costs a heavier grid-data request.
 
-Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range` when reading large sheets.
+Returns: 2D array of cell values. Every row in the range is returned (no silent truncation), but open-ended or oversized ranges are clamped to 1000 rows before the request - bound the volume with an explicit `range_name` when reading large sheets.
 
 From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the sheet's own row numbers (not from 1), which cuts 14 to 21 percent of the tokens per read and keeps writes back on the right row. Anything that parsed the old shape needs the new one.
 
@@ -51,7 +51,7 @@ From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the shee
 
 Write cell values for a range. Supports overwrite and append modes.
 
-Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
+Parameters: `spreadsheet_id`, `range_name`, `values` (2D array), `user_google_email`. It overwrites `range_name` by default. `append: true` (workspace-mcp 2.11.0) adds the rows after the existing data it finds from `range_name` (for example `Sheet1!A:D`), and needs no named table. It works with `values` or `file_path` only. It inserts whole sheet rows, so cells below that data in other columns move down too. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range_name` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
 
 ### format_sheet_range
 
@@ -71,7 +71,7 @@ Parameters: `title`, optional `sheet_names` (list of tab names), optional `folde
 
 Add a new sheet (tab) to an existing spreadsheet, or copy a tab into another spreadsheet.
 
-Parameters: `spreadsheet_id`, `title`, `user_google_email`, optional `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
+Parameters: `spreadsheet_id`, `sheet_name`, `user_google_email`, optional `source_sheet_name` and `destination_spreadsheet_id` (workspace-mcp 2.4.0) - copies the tab, with its formatting and formulas, into that spreadsheet, then renames and positions it.
 
 ### manage_sheet_tab
 
@@ -121,7 +121,7 @@ List structured tables defined within a spreadsheet (named tables, not raw data 
 
 Append one or more rows to a structured table. This is the canonical pattern for tracking sheets where you want strict append semantics.
 
-Parameters: `spreadsheet_id`, `table_name` (or table reference), `rows[][]`, `user_google_email`.
+Parameters: `spreadsheet_id`, `table_id` (from `list_sheet_tables`), `values` (2D array), `user_google_email`.
 
 ### resize_sheet_dimensions
 
@@ -139,7 +139,7 @@ Move rows within a sheet.
 
 2. `append_table_rows` with `[timestamp, sender, subject, link_to_thread, classification, status]`.
 
-If the target sheet is not a structured table, use `modify_sheet_values` instead to write the row at the next empty row found via `read_sheet_values` on the relevant column.
+If the target sheet is not a structured table, use `modify_sheet_values` with `append: true` instead. If other columns hold data below the rows, write to the next empty row by its number, because `append` would push that data down.
 
 ### Read a config sheet
 
@@ -159,7 +159,7 @@ If the target sheet is not a structured table, use `modify_sheet_values` instead
 
 - Sheet IDs (`gid` in URLs) are different from spreadsheet IDs. The spreadsheet ID is the long random string in the URL; the sheet ID is the small numeric `gid` parameter.
 
-- `append_table_rows` requires a structured table. If the sheet is just raw data without a defined table, use `modify_sheet_values` and compute the target row manually. The structured-table path is more robust for tracking sheets created specifically for logging.
+- `append_table_rows` requires a structured table. If the sheet is just raw data without a defined table, use `modify_sheet_values` with `append: true` (workspace-mcp 2.11.0), unless other columns hold data below it, because whole rows are inserted. The structured-table path is more robust for tracking sheets created specifically for logging.
 
 - Date and time values are returned as serial numbers unless the column is formatted as date. Format via `format_sheet_range` or convert in prose.
 
