@@ -414,8 +414,11 @@ def astral_warning(n: int) -> str:
 def _under(path: Path, base: Path) -> bool:
     """Case-insensitive containment, because macOS and Windows volumes usually are. Compares
     folder by folder, because Windows does not use "/"."""
-    p, b = ([part.lower() for part in x.parts] for x in (path, base))
-    return p[:len(b)] == b
+    p, b = ([part.casefold() for part in x.parts] for x in (path, base))
+    if p[:len(b)] == b:
+        return True
+    # A folder can have a second spelling, such as /System/Volumes/Data/Users on a Mac, so ask the disk.
+    return base.exists() and any(x.exists() and x.samefile(base) for x in (path, *path.parents))
 
 
 def protected_dirs(creds_dir: Path) -> list:
@@ -426,8 +429,8 @@ def protected_dirs(creds_dir: Path) -> list:
 
 def is_secret(path: Path, creds_dir: Path) -> bool:
     resolved = path.resolve()
-    parts = [x.lower() for x in resolved.parts]
-    name = resolved.name.lower()
+    parts = [x.casefold() for x in resolved.parts]
+    name = parts[-1]
     home = Path.home().resolve()
     scribe_home = home / ".workspace-mcp"
     if _under(resolved, scribe_home) and not _under(resolved, scribe_home / "attachments"):
