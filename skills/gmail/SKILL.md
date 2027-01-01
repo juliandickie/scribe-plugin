@@ -1,6 +1,6 @@
 ---
 description: Use when the user's request involves Gmail - reading emails, searching threads, sending or drafting messages, managing labels, batch label modifications, or any inbox operation. Triggers on words like email, inbox, message, thread, label, draft, send, reply, forward, archive.
-last-validated: 2026-08-28
+last-validated: 2027-01-01
 ---
 
 # Scribe - Gmail
@@ -35,15 +35,19 @@ Parameters:
 
 - `user_google_email` - account to search
 
-- `max_results` (optional) - cap the number of returned messages
+- `page_size` (optional, default 10) and `page_token` - how many results to return, and the token for the next page
 
 - `include_headers` (optional) - adds Subject, From, and Date to each result row, so triage does not need a second content call. From workspace-mcp 2.9.0 it also adds Gmail's preview text as a `Snippet` line per result. Default output is unchanged when omitted.
+
+- `group_by_thread` (optional, workspace-mcp 2.11.0) - one result per conversation instead of one per message, with the thread ID, preview and link. `page_size` and `page_token` then count conversations. Add `include_headers: true` for each conversation's message count, subject, last sender, last date, last message ID and labels (drafts, spam and trash are not counted). Use it for triage and for "who replied last", where one busy thread would otherwise fill the page.
 
 Returns: list of message metadata (id, thread_id, subject, snippet, from, date).
 
 ### get_gmail_message_content
 
-Fetch full content of one message by ID.
+Fetch one message by ID.
+
+**A long email is cut at 20,000 characters.** The body then ends with `[Content truncated...]` and the end of the email is missing. From workspace-mcp 2.11.0 this applies to plain-text emails too, not only HTML ones. When you see that marker, read the rest before you summarise, quote, reply or save the email: call this tool again with `page_offset: 20000`, and follow `next_offset` until `complete` is true.
 
 Parameters:
 
@@ -53,13 +57,13 @@ Parameters:
 
 - `full` (optional) - return the complete message with no truncation limit. In the stdio deployment Scribe uses, a large body is saved to the attachments directory and the file path returned. Works with all `body_format` values including `raw` (byte-exact `.eml`).
 
-- `page_offset` and `page_size` (optional, workspace-mcp 2.3.0) - read a long body in pages of up to 20,000 characters: start at 0 and follow `next_offset` until `complete`; `expected_sha256` rejects the page if the body changed since the previous read
+- `page_offset` and `page_size` (optional, workspace-mcp 2.3.0) - read a long body in pages of up to 20,000 characters. Start at 0 for the whole body, or at 20000 to carry on exactly where a cut read stopped, and follow `next_offset` until `complete`. Each page is JSON with the text in `body`, plus `total_chars` and `body_sha256`. Pass that hash back as `expected_sha256` to reject the page if the body changed since the previous read
 
 - `include_links` (optional) - with `body_format: text`, append a LINKS section listing the http(s) URLs the text rendering drops; also on the thread and batch reads
 
 - `include_headers` (optional) - set false to omit the Subject, From, To and Date summary
 
-Returns: full message body (text or HTML), headers, attachment metadata.
+Returns: message body (text or HTML, cut at 20,000 characters unless you page or pass `full`), headers, attachment metadata.
 
 ### get_gmail_messages_content_batch
 
@@ -71,7 +75,7 @@ Parameters:
 
 - `user_google_email`
 
-Returns: parallel results array with success/failure per ID.
+Returns: parallel results array with success/failure per ID. Each body is cut at 20,000 characters, as on `get_gmail_message_content`.
 
 ### get_gmail_thread_content
 
@@ -83,13 +87,15 @@ Parameters:
 
 - `user_google_email`
 
-Returns: ordered list of messages in the thread. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
+- `format` (optional, workspace-mcp 2.11.2) - `"metadata"` lists each message's ID, subject, sender, recipients, dates, labels and preview without the bodies. Use it to see who wrote last, or to pick which messages to read. The default is `"full"`
+
+Returns: ordered list of messages in the thread. Each body is cut at 20,000 characters. Read the rest of a message that ends with `[Content truncated...]` with `get_gmail_message_content` and `page_offset: 20000`. From workspace-mcp 2.6.0 a draft's header is marked `[DRAFT, NOT SENT]` and a trashed message's `[IN TRASH]` (also in the batch read), so a deleted draft no longer reads like a sent reply.
 
 ### get_gmail_threads_content_batch
 
-Batch fetch multiple threads by IDs.
+Batch fetch multiple threads by IDs. Each message body is cut at 20,000 characters, as on `get_gmail_thread_content`.
 
-Note: there is no dedicated thread-level search tool. To find threads, use `search_gmail_messages` (results include `thread_id`) and then call `get_gmail_thread_content` or `get_gmail_threads_content_batch` to fetch the full thread content for the IDs you care about.
+To find threads, use `search_gmail_messages` with `group_by_thread: true`, then call `get_gmail_thread_content` or this tool for the IDs you care about.
 
 ### get_gmail_attachment_content
 
@@ -111,7 +117,7 @@ Send a new message, reply, or forward. For a plain new message pass `to`, `subje
 
 Key optional params (the live tool schema carries the full list and defaults; these are the ones that change behaviour) -
 
-- `body_format` - `plain` (default) or `html`. **Use `html` for any email a person reads.** `plain` sends `text/plain`, whose line breaks are fixed at about 70 characters when it is sent, so it cannot reflow on a phone, and a signature added on send (WiseStamp) arrives broken with it. Wrap each paragraph in `<p>`, never entity-escape the tags, and read the draft back raw to check `Content-Type: text/html` (dev-docs/2026-08-11-gmail-draft-plaintext-hard-wraps.md). workspace-mcp 2.4.1 gives plain-text drafts and sends with attachments the same HTML alternative as attachment-free plain messages, so the ~76 character hard wrap on send is fixed upstream, but `html` stays the rule - WiseStamp and the reader's client still need real paragraphs. From workspace-mcp 2.1.2 an entity-escaped HTML body (`&lt;p&gt;...`) is rejected before sending.
+- `body_format` - `plain` (default) or `html`. **Use `html` for any email a person reads.** `plain` sends `text/plain`, whose line breaks are fixed at about 70 characters when it is sent, so it cannot reflow on a phone, and a signature added on send (WiseStamp) arrives broken with it. Wrap each paragraph in `<p>`, never entity-escape the tags, and read the draft back raw to check `Content-Type: text/html` (dev-docs/2026-08-11-gmail-draft-plaintext-hard-wraps.md). workspace-mcp 2.4.1 gives plain-text drafts and sends with attachments the same HTML alternative as attachment-free plain messages, so the ~76 character hard wrap on send is fixed upstream, but `html` stays the rule - WiseStamp and the reader's client still need real paragraphs. From workspace-mcp 2.1.2 an entity-escaped HTML body (`&lt;p&gt;...`) is rejected before sending. From workspace-mcp 2.12.0 the HTML copy of a `plain` body turns bare web addresses into links, and runs of `- ` or `1. ` lines into lists. Other Markdown such as `**bold**` arrives as typed. The tool's own description now says to prefer `plain`. Keep to `html` anyway, for the reasons above.
 
 - `cc`, `bcc` - additional recipients.
 
@@ -129,7 +135,7 @@ Key optional params (the live tool schema carries the full list and defaults; th
 
 - `thread_id`, `in_reply_to`, `references`, `quote_original` - reply threading. `quote_original` requires `thread_id`. Given only `thread_id`, the reply targets the latest non-draft, non-trash message in the thread. From workspace-mcp 2.8.0 a reply with `quote_original: true` still goes out when the quote cannot be built, and the result says why the quote was left out. `quote_original` stays off by default.
 
-- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded). With `reply_all`, `to` becomes optional.
+- `reply_all` - derive recipients from the thread (your own address and Send As alias excluded). With `reply_all`, `to` becomes optional. From workspace-mcp 2.11.2 the send or draft stops with an error when the tool cannot read every recipient of the original, instead of leaving someone off. Then nothing was sent or saved. Read the original's To and Cc, and pass `to` and `cc` yourself without `reply_all`. If one is unclear, ask the user who should get the reply.
 
 - `forward_message_id` plus `include_forwarded_attachments` - forward an existing message, attachments included.
 
@@ -222,6 +228,8 @@ Create or delete filters.
 - Sending requires `gmail:send` scope. If you see permission errors on send/draft, the user authenticated with a narrower scope set - they need to re-run `start_google_auth` with `gmail` service.
 
 - Batch operations return per-item success/failure. Always check the response for partial failures before reporting success.
+
+- Long emails are cut at 20,000 characters on every read tool (message, thread and both batch reads). Look for `[Content truncated...]` before you treat an email as read, and page through the rest with `page_offset`.
 
 - Email body is plain text unless you pass `body_format: html` - the tool does not detect HTML from the content. A plain-text body is hard-wrapped at about 70 characters on send, and the stored draft still looks clean, so only the raw MIME shows it. Fixed upstream in workspace-mcp 2.4.1 for plain bodies with attachments; keep `html` anyway. Default to `html` for correspondence.
 

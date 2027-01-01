@@ -25,7 +25,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.10.2 for Google Chat. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.12.0 for Google Chat. Pass `user_google_email` on every call.
 
 ### list_spaces
 
@@ -43,6 +43,8 @@ Parameters:
 
 - Optional time/cursor filters; `page_token` (workspace-mcp 2.4.0) continues from a previous response's next token with every other argument unchanged, so long spaces can be read past the first page
 
+- `message_id` (optional, workspace-mcp 2.11.0) - the full name `spaces/X/messages/Y` of one message in `space_id`. Returns that message as JSON, cards and buttons included, and ignores the other filters
+
 - `user_google_email`
 
 ### send_message
@@ -51,11 +53,15 @@ Send a message to a space.
 
 Parameters:
 
-- `space_id`
+- `message_text`
 
-- `text` (or rich content)
+- `space_id` - required unless `create_space_name` is set
 
 - `thread_key` (optional, to reply in a thread)
+
+- `create_space_name` with optional `member_emails` (workspace-mcp 2.11.2) - create a new named space, add up to 49 people, and post the message there. This adds real people to a space, so confirm the name and the people with the user first
+
+- `pin` (optional, workspace-mcp 2.11.2) - pin the message in its space
 
 - `user_google_email`
 

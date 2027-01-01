@@ -1,6 +1,6 @@
 ---
 description: Push a local markdown file to Google Drive as a new or updated Google Doc. Use when the user asks to push markdown to Drive, update a Doc tab with markdown content, or sync a markdown file to a specific Google Doc.
-last-validated: 2026-10-01
+last-validated: 2027-01-01
 allowed-tools:
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/doc-tab-populate *)
 ---
@@ -87,11 +87,11 @@ Read the tab back against the source file before reporting success -
 ${CLAUDE_PLUGIN_ROOT}/scripts/doc-tab-populate --account <email> --doc <doc-id> --tab <tab-id> --file <path> --check
 ```
 
-(A helper `--write` already runs this.) Exit 0 means every text block of the file is in the tab, in order. Exit 4 means a write was sent but its outcome is unknown - run `--check` before anything else. Exit 1 lists what is missing - most often content the converter drops silently (indented code blocks, raw HTML blocks; see the docs skill Gotchas), which needs rewriting in the source and a re-push. The check is on text, not layout, and it prints `WARN` lines for the two layout failures it can see - flattened tables (handled below) and flattened nested lists.
+(A helper `--write` already runs this.) Exit 0 means every text block of the file is in the tab, in order. Exit 4 means a write was sent but its outcome is unknown - run `--check` before anything else. Exit 1 lists what is missing - most often content the converter drops silently (indented code blocks, raw HTML blocks; see the docs skill Gotchas), which needs rewriting in the source and a re-push. The check is on text, not layout, and it prints `WARN` lines for the two layout failures it can see - flattened tables (handled below) and flattened nested lists (a tab written before workspace-mcp 2.11.1, so write it again). It does not see numbered items inside a bulleted list, which arrive as bullets (docs skill Gotchas).
 
 ## Table integrity check - after any populate route
 
-Both tab routes above (`--tab-id`, and `--doc-id` without `--tab-id`) go through the converter behind `manage_doc_tab populate_from_markdown` (the helper uses the same one). From workspace-mcp 2.1.2 (upstream PR #929) it renders GFM tables as native Doc tables, and the pinned 2.10.2 emits them (checked offline, then live on 2026-12-15). On 2.1.0 and earlier its table rendering failed SILENTLY - every GFM table flattened to one paragraph of raw pipe text and the tool still reported success - so the check stays as a cheap guard against a regression. The `import_to_google_doc` route is unaffected (Drive's native conversion renders tables correctly).
+Both tab routes above (`--tab-id`, and `--doc-id` without `--tab-id`) go through the converter behind `manage_doc_tab populate_from_markdown` (the helper uses the same one). From workspace-mcp 2.1.2 (upstream PR #929) it renders GFM tables as native Doc tables, and the pinned 2.12.0 does too (checked live on 2027-01-01). On 2.1.0 and earlier its table rendering failed SILENTLY - every GFM table flattened to one paragraph of raw pipe text and the tool still reported success - so the check stays as a cheap guard against a regression. The `import_to_google_doc` route is unaffected (Drive's native conversion renders tables correctly).
 
 If the source markdown contains any GFM table (a separator row like `|---|---|`), then after the populate succeeds -
 

@@ -27,11 +27,11 @@ These are the canonical sequences for common multi-step shapes.
 
 ### Email to Doc
 
-1. Gmail - `search_gmail_messages` to find the thread, then `get_gmail_thread_content` to pull the full text.
+1. Gmail - `search_gmail_messages` to find the thread, then `get_gmail_thread_content` to pull the full text. An email longer than 20,000 characters is cut, so read its end with `get_gmail_message_content` and `page_offset` (gmail skill).
 
 2. Drive - if attachments matter, `get_gmail_attachment_content` then `create_drive_file` to save them into a client/contact subfolder.
 
-3. Docs - `import_to_google_doc` with the thread content, or `manage_doc_tab populate_from_markdown` if writing into an existing doc tab. Mind the rendering gotchas - nested lists and a few constructs flatten or drop silently (docs skill Gotchas); markdown tables render as native tables from workspace-mcp 2.1.2 but are still verified after any populate (they flattened to raw pipe text on 2.1.0 and earlier; the docs skill Gotchas carry the verification and repair pass), and single-newline lines collapse into one paragraph (see the docs skill Gotchas for the list and paragraph patterns).
+3. Docs - `import_to_google_doc` with the thread content, or `manage_doc_tab populate_from_markdown` if writing into an existing doc tab. Mind the rendering gotchas - a few constructs drop silently, and numbered items inside a bulleted list become bullets (docs skill Gotchas); markdown tables render as native tables from workspace-mcp 2.1.2 but are still verified after any populate (they flattened to raw pipe text on 2.1.0 and earlier; the docs skill Gotchas carry the verification and repair pass), and single-newline lines collapse into one paragraph (see the docs skill Gotchas for the list and paragraph patterns).
 
 ### Markdown files to Doc tabs (syncs, write-backs, re-renders)
 

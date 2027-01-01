@@ -25,7 +25,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.10.2 for Sheets. Pass `user_google_email` on every call.
+The following tools are exposed by workspace-mcp@2.12.0 for Sheets. Pass `user_google_email` on every call.
 
 ### list_spreadsheets
 
@@ -51,7 +51,7 @@ From workspace-mcp 2.3.0 the output is tab-separated rows numbered with the shee
 
 Write cell values for a range. Supports overwrite and append modes.
 
-Parameters: `spreadsheet_id`, `range`, `values` (2D array), `user_google_email`, and a mode/option to control overwrite vs. append. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
+Parameters: `spreadsheet_id`, `range_name`, `values` (2D array), `user_google_email`. It overwrites `range_name` by default. `append: true` (workspace-mcp 2.11.0) adds the rows after the existing data it finds from `range_name` (for example `Sheet1!A:D`), and needs no named table. It inserts whole sheet rows, so cells below that data in other columns move down too. From workspace-mcp 2.4.1, `source_range` (an A1 range in the same spreadsheet, other tabs included) copies that range into the target the way the Sheets UI does, formulas shifting and formatting coming along, and the target may be just the top-left cell; `paste_type` picks what is pasted (`PASTE_NORMAL` default, `PASTE_VALUES`, `PASTE_FORMAT`, `PASTE_NO_BORDERS`, `PASTE_FORMULA`, `PASTE_DATA_VALIDATION`, `PASTE_CONDITIONAL_FORMATTING`). Use `source_range` instead of `values`, `chips` or `clear_values`. From workspace-mcp 2.7.0, `file_path` writes the rows of a local UTF-8 `.csv` or `.tsv` file, and `range_name` can then be just the top-left cell (`Sheet1!A2`). The file must sit inside `ALLOWED_FILE_DIRS` (`~/.workspace-mcp/attachments` in Scribe), the same sandbox as Drive imports. From 2.9.0 a `values` grid may hold numbers, booleans and nulls, not only strings.
 
 ### format_sheet_range
 
@@ -159,7 +159,7 @@ If the target sheet is not a structured table, use `modify_sheet_values` instead
 
 - Sheet IDs (`gid` in URLs) are different from spreadsheet IDs. The spreadsheet ID is the long random string in the URL; the sheet ID is the small numeric `gid` parameter.
 
-- `append_table_rows` requires a structured table. If the sheet is just raw data without a defined table, use `modify_sheet_values` and compute the target row manually. The structured-table path is more robust for tracking sheets created specifically for logging.
+- `append_table_rows` requires a structured table. If the sheet is just raw data without a defined table, use `modify_sheet_values` with `append: true` (workspace-mcp 2.11.0), unless other columns hold data below it, because whole rows are inserted. The structured-table path is more robust for tracking sheets created specifically for logging.
 
 - Date and time values are returned as serial numbers unless the column is formatted as date. Format via `format_sheet_range` or convert in prose.
 

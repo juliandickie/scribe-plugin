@@ -23,7 +23,7 @@ Use this skill when the user's request involves -
 
 ## MCP tool reference
 
-The following tools are exposed by workspace-mcp@2.10.2 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
+The following tools are exposed by workspace-mcp@2.12.0 for Contacts. Pass `user_google_email` on every call. Mutations (create/update/delete) flow through `manage_contact` or `manage_contacts_batch` with action verbs.
 
 ### list_contacts
 
@@ -35,7 +35,7 @@ Parameters: `user_google_email`, optional pagination, optional field mask.
 
 Read a specific contact by resource name (returned from search/list as something like `people/c12345`).
 
-Parameters: `resource_name`, `user_google_email`, optional field mask.
+Parameters: `contact_id` (`people/c12345` or just `c12345`), `user_google_email`, `raw` (optional, workspace-mcp 2.11.0). `raw: true` returns every field Google holds as JSON, such as phonetic names, events and external IDs, instead of the text summary.
 
 ### search_contacts
 
@@ -61,6 +61,8 @@ Parameters:
 
 - Contact fields - `names`, `email_addresses`, `phone_numbers`, `organizations`, `biographies`, etc. (passed as structured data for create/update)
 
+- `person` (workspace-mcp 2.11.0) - any writable field in the shape `get_contact` returns with `raw: true`, for fields with no parameter of their own. Each field given replaces that whole field and `[]` clears it, so read the contact first and send back the full list
+
 - `user_google_email`
 
 ### list_contact_groups
@@ -69,7 +71,7 @@ List contact groups (labels/categories).
 
 ### get_contact_group
 
-Read a single contact group, including member contacts.
+Read a single contact group, including member contacts. From workspace-mcp 2.11.0 each member shows a name and email, not only an ID.
 
 ### manage_contact_group
 

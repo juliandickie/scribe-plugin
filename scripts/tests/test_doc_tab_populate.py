@@ -65,9 +65,19 @@ class FakeTab:
                 assert rng["endIndex"] <= len(self.cells), "must not delete the final newline"
                 del self.cells[rng["startIndex"] - 1:rng["endIndex"] - 1]
             elif "createParagraphBullets" in req:
+                # Docs reads each paragraph's nesting level from its leading tabs, then removes them
                 rng = req["createParagraphBullets"]["range"]
-                for cell in self.cells[rng["startIndex"] - 1:rng["endIndex"] - 1]:
-                    cell[1] = True
+                i, end = rng["startIndex"] - 1, rng["endIndex"] - 1
+                while i < end:
+                    level = 0
+                    while self.cells[i][0] == "\t":
+                        del self.cells[i]
+                        level, end = level + 1, end - 1
+                    last = False
+                    while not last:
+                        self.cells[i][1:] = [True, level]
+                        last = self.cells[i][0] == "\n"
+                        i += 1
 
     def paragraphs(self):
         out, start, cur = [], 1, []
@@ -314,7 +324,19 @@ class Check(unittest.TestCase):
         self.assertEqual(stats["nested_items"], 2)
         result = dtp.check(md, self.write(md), "t.0")
         self.assertEqual(result["missing"], [])
-        self.assertTrue(any("nested lists flattened" in w for w in result["warnings"]))
+        self.assertEqual(result["tab"]["nested_bullets"], 2)
+        self.assertEqual(result["warnings"], [])
+        # a tab written by a converter older than 2.11.1 holds every item at the top level
+        flat = fake_doc([("t.0", "T", FakeTab("top\nnested one\nnested two\ntop two\n"))])
+        self.assertTrue(any("nested lists flattened" in w for w in dtp.check(md, flat, "t.0")["warnings"]))
+
+    def test_nested_levels_match_the_source(self):
+        md = "- one\n  - two\n    - three\n\nAfter.\n\n1. a\n   1. b\n"
+        body = dtp.find_tab(self.write(md), "t.0")["documentTab"]["body"]["content"]
+        levels = {el["paragraph"]["elements"][0]["textRun"]["content"].strip():
+                  el["paragraph"].get("bullet", {}).get("nestingLevel") for el in body if "paragraph" in el}
+        self.assertEqual({k: levels[k] for k in ("one", "two", "three", "After.", "a", "b")},
+                         {"one": 0, "two": 1, "three": 2, "After.": None, "a": 0, "b": 1})
 
     def test_check_reports_exactly_what_the_converter_drops(self):
         # On workspace-mcp 1.26.1 the converter silently drops all three of these. The assertion
@@ -432,6 +454,9 @@ class EndToEnd(unittest.TestCase):
     def test_strict_turns_structure_warning_into_exit_3(self):
         self.md.write_text("- a\n  - b\n", encoding="utf-8")
         code, out = self.run_cli("--tab", "t.0", "--file", str(self.md), "--write", "--strict")
+        self.assertEqual(code, 0, out)
+        self.svc.tabs["t.0"] = FakeTab("a\nb\n")  # what a converter older than 2.11.1 left behind
+        code, out = self.run_cli("--tab", "t.0", "--file", str(self.md), "--check", "--strict")
         self.assertEqual(code, 3, out)
         self.assertIn("WARN - nested lists flattened", out)
 

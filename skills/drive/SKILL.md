@@ -1,6 +1,6 @@
 ---
 description: Use when the user's request involves Google Drive - folders, files, file uploads, file sharing, permissions, public access checks, or any Drive content operation. Triggers on Drive, folder, file, upload, share, permissions, Drive URL, file ID.
-last-validated: 2026-10-01
+last-validated: 2027-01-01
 ---
 
 # Scribe - Drive
@@ -31,7 +31,7 @@ Search by query.
 
 Parameters:
 
-- `query` - Drive query syntax like `name contains 'X' and mimeType = 'application/vnd.google-apps.folder'`
+- `query` - Drive query syntax like `name contains 'X' and mimeType = 'application/vnd.google-apps.folder'`. From workspace-mcp 2.11.2 `>=`, `<=`, `'me' in owners` (also `writers` and `readers`), `sharedWithMe` and `starred != true` work as query clauses. Earlier versions searched for a query made only of these as literal text, and found nothing or the wrong files
 
 - `user_google_email`
 
